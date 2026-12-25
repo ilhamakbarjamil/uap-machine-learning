@@ -292,6 +292,26 @@ class AirbnbPricePredictor:
         items.sort(key=lambda d: d["attention_pct"], reverse=True)
         return items[:10]
 
+    def _batch_predict(self, raw_rows: list[dict[str, Any]]) -> list[dict[str, float]]:
+        """Predict MLP, TabNet and Ensemble USD prices for many raw rows in one pass."""
+        feat = engineer_features(pd.DataFrame(raw_rows), self.top_property_types)[ALL_FEATURES]
+        X_mlp_b = self.mlp_preprocessor.transform(feat).astype(np.float32)
+        with torch.no_grad():
+            mlp_logs = self.mlp_model(torch.from_numpy(X_mlp_b)).numpy().reshape(-1)
+        X_tab_b = transform_for_tabnet(
+            feat, self.tabnet_num_pipe, self.tabnet_cat_pipe, NUMERIC_FEATURES, CATEGORICAL_FEATURES
+        )
+        tab_logs = self.tabnet_model.predict(X_tab_b).reshape(-1)
+        out = []
+        for m_l, t_l in zip(mlp_logs, tab_logs):
+            e_l = 0.5 * float(m_l) + 0.5 * float(t_l)
+            out.append({
+                "mlp_usd": round(float(np.exp(np.clip(m_l, 0, 10))), 2),
+                "tabnet_usd": round(float(np.exp(np.clip(t_l, 0, 10))), 2),
+                "ensemble_usd": round(float(np.exp(np.clip(e_l, 0, 10))), 2),
+            })
+        return out
+
     def predict_and_explain(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Run MLP, TabNet, Ensemble predictions, local XAI, and room-type what-if analysis."""
         raw_df = pd.DataFrame([self._build_raw_row(payload)])
@@ -360,10 +380,30 @@ class AirbnbPricePredictor:
                 "ensemble_usd": round(float(np.exp(ens_l)), 2),
             })
 
+        # City x Room-type matrix (all 6 cities, 3 room types) for the dashboard table
+        all_cities = self.feature_metadata["categorical_options"]["city_clean"]
+        matrix_rows, matrix_keys = [], []
+        for c in all_cities:
+            for rt in room_types:
+                matrix_rows.append(self._build_raw_row(payload, room_type_override=rt, city_override=c))
+                matrix_keys.append((c, rt))
+        matrix_preds = self._batch_predict(matrix_rows)
+        city_room_matrix: dict[str, dict[str, dict[str, float]]] = {}
+        for (c, rt), pred in zip(matrix_keys, matrix_preds):
+            city_room_matrix.setdefault(c, {})[rt] = pred
+
+        # Guest-capacity sensitivity (1..12 guests) keeping all other inputs fixed
+        guest_range = list(range(1, 13))
+        sens_rows = [self._build_raw_row({**payload, "accommodates": g}) for g in guest_range]
+        sens_preds = self._batch_predict(sens_rows)
+        guest_sensitivity = [{"guests": g, **p} for g, p in zip(guest_range, sens_preds)]
+
         mlp_xai = self._compute_mlp_local_xai(X_mlp)
         tabnet_xai = self._compute_tabnet_local_xai(X_tab)
 
         return {
+            "city_room_matrix": city_room_matrix,
+            "guest_sensitivity": guest_sensitivity,
             "predictions": {
                 "mlp": {
                     "log_price": round(mlp_log, 4),

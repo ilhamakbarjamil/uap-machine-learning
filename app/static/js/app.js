@@ -2,7 +2,7 @@ const AMENITY_OPTIONS = [
   { key: "has_wifi", label: "Wi-Fi" },
   { key: "has_ac", label: "AC" },
   { key: "has_kitchen", label: "Dapur" },
-  { key: "has_parking", label: "Parkir" },
+  { key: "has_parking", label: "Parkir Gratis" },
   { key: "has_tv", label: "TV" },
   { key: "has_washer", label: "Mesin Cuci" },
   { key: "has_dryer", label: "Pengering" },
@@ -11,30 +11,45 @@ const AMENITY_OPTIONS = [
   { key: "has_gym", label: "Gym" },
 ];
 
-const FEATURE_LABELS_ID = {
+const CITY_INFO = {
+  NYC: { name: "New York", region: "New York, AS", color: "#1d4ed8" },
+  SF: { name: "San Francisco", region: "California, AS", color: "#dc2626" },
+  LA: { name: "Los Angeles", region: "California, AS", color: "#d97706" },
+  DC: { name: "Washington, D.C.", region: "District of Columbia", color: "#059669" },
+  Boston: { name: "Boston", region: "Massachusetts, AS", color: "#7c3aed" },
+  Chicago: { name: "Chicago", region: "Illinois, AS", color: "#0891b2" },
+};
+
+const ROOM_LABELS = {
+  "Entire home/apt": "Seluruh Rumah/Apt",
+  "Private room": "Kamar Pribadi",
+  "Shared room": "Kamar Bersama",
+};
+
+const FEATURE_LABELS = {
   "Max Guests (Accommodates)": "Kapasitas Tamu",
   "Bathrooms": "Kamar Mandi",
   "Bedrooms": "Kamar Tidur",
-  "Beds": "Kasur",
-  "Latitude (Location)": "Lokasi (Lat)",
-  "Longitude (Location)": "Lokasi (Lon)",
-  "Number of Reviews": "Jml Ulasan",
-  "Review Rating (/100)": "Rating",
+  "Beds": "Jumlah Kasur",
+  "Latitude (Location)": "Lokasi (Lintang)",
+  "Longitude (Location)": "Lokasi (Bujur)",
+  "Number of Reviews": "Jumlah Ulasan",
+  "Review Rating (/100)": "Rating Ulasan",
   "Host Response Rate (%)": "Respon Host",
   "Host Experience (Years)": "Lama Host",
-  "Total Amenities Count": "Jml Fasilitas",
-  "Guests per Bedroom": "Tamu/Kamar",
-  "Beds per Bedroom": "Kasur/Kamar",
-  "Description Length": "Deskripsi",
-  "Cleaning Fee Included": "Cleaning Fee",
-  "Host Profile Photo": "Foto Host",
-  "Host Identity Verified": "Host Verified",
-  "Instant Bookable": "Instant Book",
-  "Has Existing Reviews": "Ada Ulasan",
+  "Total Amenities Count": "Jumlah Fasilitas",
+  "Guests per Bedroom": "Tamu per Kamar",
+  "Beds per Bedroom": "Kasur per Kamar",
+  "Description Length": "Panjang Deskripsi",
+  "Cleaning Fee Included": "Biaya Kebersihan",
+  "Host Profile Photo": "Foto Profil Host",
+  "Host Identity Verified": "Host Terverifikasi",
+  "Instant Bookable": "Pesan Instan",
+  "Has Existing Reviews": "Sudah Ada Ulasan",
   "Wi-Fi": "Wi-Fi",
   "Air Conditioning": "AC",
   "Kitchen": "Dapur",
-  "Free Parking": "Parkir",
+  "Free Parking": "Parkir Gratis",
   "TV / Cable TV": "TV",
   "Washer": "Mesin Cuci",
   "Dryer": "Pengering",
@@ -43,15 +58,17 @@ const FEATURE_LABELS_ID = {
   "Gym / Fitness": "Gym",
   "City": "Kota",
   "Room Type": "Tipe Kamar",
-  "Property Type": "Properti",
+  "Property Type": "Jenis Properti",
   "Bed Type": "Tipe Kasur",
-  "Cancellation Policy": "Pembatalan",
+  "Cancellation Policy": "Kebijakan Batal",
 };
 
-const ROOM_LABELS_ID = {
-  "Entire home/apt": "Seluruh Rumah",
-  "Private room": "Kamar Pribadi",
-  "Shared room": "Kamar Bersama",
+const VIEW_META = {
+  dashboard: { title: "Dashboard", sub: "Estimasi tarif Airbnb per malam dari model MLP & TabNet" },
+  predict: { title: "Prediksi Detail", sub: "Atur lokasi, kapasitas ruangan, dan fasilitas penginapan Anda" },
+  analytics: { title: "Analitik Model", sub: "Evaluasi 11.117 data uji antara MLP, TabNet, dan Ensemble" },
+  xai: { title: "Penjelasan AI (XAI)", sub: "Faktor yang memengaruhi harga pada properti aktif & secara global" },
+  about: { title: "Tentang Proyek", sub: "UAP Machine Learning · Kelas 7B · Ilham Akbar Jamil (202310370311085)" },
 };
 
 const PLOT_ITEMS = [
@@ -67,12 +84,10 @@ const USD_TO_IDR = 16000;
 let currencyMode = "USD";
 let appMetadata = null;
 let lastPrediction = null;
-let presetResults = [];
-let activeLabel = "Cozy Manhattan Loft (NYC)";
 let map = null;
 let marker = null;
 
-let donutChart = null;
+let sensitivityChart = null;
 let mlpXaiChart = null;
 let tabnetXaiChart = null;
 let metricsLogChart = null;
@@ -81,97 +96,140 @@ let metricsUsdChart = null;
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-function createDiagonalStripePattern() {
-  const c = document.createElement("canvas");
-  c.width = 10;
-  c.height = 10;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#18191c";
-  ctx.fillRect(0, 0, 10, 10);
-  ctx.strokeStyle = "#f4f4f5";
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(-2, 10);
-  ctx.lineTo(10, -2);
-  ctx.moveTo(0, 12);
-  ctx.lineTo(12, 0);
-  ctx.stroke();
-  return ctx.createPattern(c, "repeat");
-}
-
-function formatMoney(usd) {
+function formatMoney(usd, decimals = 2) {
   if (currencyMode === "IDR") {
     const idr = Math.round(usd * USD_TO_IDR);
     return "Rp " + idr.toLocaleString("id-ID");
   }
-  return "$" + Number(usd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function formatMoneySplitHtml(usd) {
-  if (currencyMode === "IDR") {
-    const m = (usd * USD_TO_IDR) / 1_000_000;
-    const parts = m.toFixed(2).split(".");
-    return `Rp ${parts[0]}<span class="price-dec">.${parts[1]} jt</span>`;
-  }
-  const [whole, dec] = Number(usd).toFixed(2).split(".");
-  return `$${Number(whole).toLocaleString("en-US")}<span class="price-dec">.${dec}</span>`;
+  return "$" + Number(usd).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 function getTier(usd) {
-  if (usd < 100) return "Hemat";
-  if (usd < 250) return "Menengah";
-  if (usd < 450) return "Premium";
-  return "Mewah";
+  if (usd < 100) return { label: "Hemat", cls: "t-hemat" };
+  if (usd < 250) return { label: "Menengah", cls: "" };
+  if (usd < 450) return { label: "Premium", cls: "" };
+  return { label: "Mewah", cls: "t-mewah" };
 }
 
-function switchTab(tabName) {
-  $$(".side-btn[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-  $$(".view-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
-  if (tabName === "predictor" && map) {
-    setTimeout(() => map.invalidateSize(), 150);
+function switchView(viewName) {
+  $$(".nav-item[data-view]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === viewName);
+  });
+  $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
+
+  const meta = VIEW_META[viewName];
+  if (meta) {
+    $("#view-title").textContent = meta.title;
+    $("#view-sub").textContent = meta.sub;
   }
-  if (tabName === "analytics") {
-    setTimeout(() => {
-      if (metricsLogChart) { metricsLogChart.resize(); metricsLogChart.update(); }
-      if (metricsUsdChart) { metricsUsdChart.resize(); metricsUsdChart.update(); }
-    }, 60);
+  $("#btn-new-predict").hidden = viewName === "predict";
+
+  if (viewName === "dashboard" && map) {
+    setTimeout(() => map.invalidateSize(), 120);
   }
-  if (tabName === "xai") {
+  if (viewName === "analytics") {
     setTimeout(() => {
-      if (mlpXaiChart) { mlpXaiChart.resize(); mlpXaiChart.update(); }
-      if (tabnetXaiChart) { tabnetXaiChart.resize(); tabnetXaiChart.update(); }
-    }, 60);
+      if (appMetadata) renderAnalyticsCharts(appMetadata.metrics_comparison);
+    }, 40);
+  }
+  if (viewName === "xai") {
+    setTimeout(() => {
+      if (lastPrediction) renderXaiCharts(lastPrediction.xai);
+    }, 40);
   }
 }
 
-function initNavigation() {
-  $$(".side-btn[data-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+function initSidebarAndControls() {
+  $$(".nav-item[data-view]").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
-  $$("[data-jump]").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.jump));
-  });
-  $("#btn-open-full-form").addEventListener("click", () => switchTab("predictor"));
 
-  $("#btn-currency").addEventListener("click", () => {
-    currencyMode = currencyMode === "USD" ? "IDR" : "USD";
-    $("#currency-label").textContent = currencyMode === "USD" ? "USD ($)" : "IDR (Rp)";
+  $("#btn-new-predict").addEventListener("click", () => switchView("predict"));
+  $("#btn-jump-xai").addEventListener("click", () => switchView("xai"));
+
+  // Tactile + / - steppers
+  $$(".stp-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = $(`#${btn.dataset.target}`);
+      const step = parseFloat(btn.dataset.step);
+      const min = parseFloat(input.min);
+      const max = parseFloat(input.max);
+      const cur = parseFloat(input.value) || 0;
+      const next = Math.min(max, Math.max(min, +(cur + step).toFixed(1)));
+      if (next !== cur) {
+        input.value = next;
+        runPrediction();
+      }
+    });
+  });
+
+  const setCurrency = (nextMode) => {
+    currencyMode = nextMode;
+    $("#currency-symbol").textContent = currencyMode === "USD" ? "$" : "Rp";
+    $$("#side-currency-seg .cur-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.cur === currencyMode);
+    });
     if (lastPrediction) {
-      updateAllViews(lastPrediction, collectPayload());
+      updateAllUI(lastPrediction, collectPayload());
     }
-    renderScenariosList();
+  };
+  $("#btn-currency").addEventListener("click", () => setCurrency(currencyMode === "USD" ? "IDR" : "USD"));
+  $$("#side-currency-seg .cur-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setCurrency(btn.dataset.cur));
   });
 
-  $("#global-search").addEventListener("input", renderScenariosList);
+  // Custom dark-glass property selector dropdown
+  const trigger = $("#preset-trigger");
+  const menu = $("#preset-menu");
+  const closeMenu = () => {
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  };
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#ws-wrap")) closeMenu();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+  });
+
+  $("#city-search").addEventListener("input", () => {
+    if (lastPrediction) {
+      renderCityTable(lastPrediction.city_room_matrix, collectPayload());
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") {
+      e.preventDefault();
+      $("#city-search").focus();
+    }
+  });
 }
 
 function initMap(lat, lon) {
-  map = L.map("map", { scrollWheelZoom: false }).setView([lat, lon], 12);
+  map = L.map("map", { zoomControl: false, scrollWheelZoom: false }).setView([lat, lon], 11);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap",
     maxZoom: 18,
   }).addTo(map);
-  marker = L.marker([lat, lon], { draggable: true }).addTo(map);
+
+  const pinIcon = L.divIcon({
+    className: "",
+    html: '<div class="pin"></div>',
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+
+  marker = L.marker([lat, lon], { icon: pinIcon, draggable: true }).addTo(map);
 
   marker.on("dragend", () => {
     const pos = marker.getLatLng();
@@ -179,17 +237,12 @@ function initMap(lat, lon) {
     $("#longitude").value = pos.lng.toFixed(5);
     runPrediction();
   });
+
   map.on("click", (e) => {
     marker.setLatLng(e.latlng);
     $("#latitude").value = e.latlng.lat.toFixed(5);
     $("#longitude").value = e.latlng.lng.toFixed(5);
     runPrediction();
-  });
-
-  $("#map-expander").addEventListener("toggle", (e) => {
-    if (e.target.open && map) {
-      setTimeout(() => map.invalidateSize(), 120);
-    }
   });
 }
 
@@ -202,9 +255,9 @@ function populateSelect(id, options, labelMap = null) {
 function buildAmenitiesPills() {
   const container = $("#amenities-pills");
   container.innerHTML = AMENITY_OPTIONS.map(
-    (item) => `<button type="button" class="amenity-pill" data-key="${item.key}">${item.label}</button>`
+    (item) => `<button type="button" class="chip" data-key="${item.key}">${item.label}</button>`
   ).join("");
-  container.querySelectorAll(".amenity-pill").forEach((btn) => {
+  container.querySelectorAll(".chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       btn.classList.toggle("active");
       runPrediction();
@@ -212,27 +265,25 @@ function buildAmenitiesPills() {
   });
 }
 
-function syncQuickCardFromForm() {
-  $("#q-city").value = $("#city").value;
-  $("#q-guests").value = $("#accommodates").value;
-  $("#q-room").value = $("#room_type").value;
-  $("#q-bedrooms").value = $("#bedrooms").value;
-}
-
 function applyPreset(preset) {
-  activeLabel = preset.label;
-  $$(".preset-btn").forEach((b) => b.classList.toggle("active", b.dataset.id === preset.id));
+  $("#ws-name").textContent = preset.label.replace(/\s*\([^)]*\)/, "");
+  $$("#preset-menu .ws-option").forEach((opt) => {
+    opt.classList.toggle("selected", opt.dataset.id === preset.id);
+  });
 
   $("#city").value = preset.city;
+  $("#map-city").value = preset.city;
+  $("#table-room").value = preset.room_type;
   $("#latitude").value = preset.latitude;
   $("#longitude").value = preset.longitude;
   if (map && marker) {
     marker.setLatLng([preset.latitude, preset.longitude]);
-    map.setView([preset.latitude, preset.longitude], 12);
+    map.setView([preset.latitude, preset.longitude], 11);
   }
 
   $("#property_type").value = preset.property_type;
   $("#room_type").value = preset.room_type;
+  $$("#room-seg .room-opt").forEach((b) => b.classList.toggle("active", b.dataset.val === preset.room_type));
   $("#bed_type").value = preset.bed_type;
   $("#cancellation_policy").value = preset.cancellation_policy;
   $("#accommodates").value = preset.accommodates;
@@ -240,10 +291,10 @@ function applyPreset(preset) {
   $("#beds").value = preset.beds;
   $("#bathrooms").value = preset.bathrooms;
   $("#review_scores_rating").value = preset.review_scores_rating;
-  $("#rating-val").textContent = preset.review_scores_rating;
+  $("#rating-val").textContent = `${preset.review_scores_rating} / 100`;
   $("#number_of_reviews").value = preset.number_of_reviews;
   $("#host_response_rate").value = preset.host_response_rate;
-  $("#response-val").textContent = preset.host_response_rate;
+  $("#response-val").textContent = `${preset.host_response_rate}%`;
   $("#host_tenure_years").value = preset.host_tenure_years;
   $("#description_len").value = preset.description_len;
   $("#cleaning_fee").checked = preset.cleaning_fee;
@@ -251,14 +302,12 @@ function applyPreset(preset) {
   $("#host_identity_verified").checked = preset.host_identity_verified;
   $("#host_has_profile_pic").checked = preset.host_has_profile_pic;
   $("#amenities_count").value = preset.amenities_count;
-  $("#amenities-count-val").textContent = preset.amenities_count;
+  $("#amenities-count-val").textContent = `${preset.amenities_count} item`;
 
   const selected = new Set(preset.amenities);
-  $$(".amenity-pill").forEach((pill) => {
-    pill.classList.toggle("active", selected.has(pill.dataset.key));
+  $$("#amenities-pills .chip").forEach((chip) => {
+    chip.classList.toggle("active", selected.has(chip.dataset.key));
   });
-
-  syncQuickCardFromForm();
 }
 
 function collectPayload() {
@@ -283,99 +332,240 @@ function collectPayload() {
     instant_bookable: $("#instant_bookable").checked,
     host_identity_verified: $("#host_identity_verified").checked,
     host_has_profile_pic: $("#host_has_profile_pic").checked,
-    amenities: $$(".amenity-pill.active").map((el) => el.dataset.key),
+    amenities: $$("#amenities-pills .chip.active").map((el) => el.dataset.key),
     amenities_count: parseInt($("#amenities_count").value, 10),
   };
 }
 
-function renderDonut(tabnetLocal) {
-  const top1 = tabnetLocal[0] || { label: "Room Type", attention_pct: 40 };
-  const top2 = tabnetLocal[1] || { label: "City", attention_pct: 25 };
-  const restPct = Math.max(5, +(100 - top1.attention_pct - top2.attention_pct).toFixed(1));
+function renderMiniBars(elId, values, activeIndex, colorClass) {
+  const maxV = Math.max(...values, 1);
+  $(`#${elId}`).innerHTML = values
+    .map((v, idx) => {
+      const h = Math.max(22, Math.round((v / maxV) * 100));
+      const cls = idx === activeIndex ? colorClass : "";
+      return `<span class="${cls}" style="height:${h}%"></span>`;
+    })
+    .join("");
+}
 
-  const lbl1 = FEATURE_LABELS_ID[top1.label] || top1.label;
-  const lbl2 = FEATURE_LABELS_ID[top2.label] || top2.label;
+function renderSensitivityChart(sensitivity, activeGuests) {
+  const metricKey = $("#sens-model").value;
+  const labels = sensitivity.map((d) => `${d.guests} Tamu`);
+  const values = sensitivity.map((d) => d[metricKey]);
+  const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
+  const activeIdx = Math.min(values.length - 1, Math.max(0, activeGuests - 1));
 
-  $("#donut-top-pct").textContent = `${Math.round(top1.attention_pct)}%`;
-  $("#donut-top-label").textContent = lbl1;
+  const chartCtx = $("#chart-sensitivity").getContext("2d");
+  const activeGrad = chartCtx.createLinearGradient(0, 0, 0, 240);
+  activeGrad.addColorStop(0, "#0d2718");
+  activeGrad.addColorStop(1, "#1e4b31");
 
-  $("#donut-legend").innerHTML = `
-    <span class="donut-leg-item"><i class="leg-swatch striped"></i>${lbl1}</span>
-    <span class="donut-leg-item"><i class="leg-swatch" style="background:#22c55e"></i>${lbl2}</span>
-    <span class="donut-leg-item"><i class="leg-swatch" style="background:#facc15"></i>Lainnya</span>
-  `;
+  const greenGrad = chartCtx.createLinearGradient(0, 0, 0, 240);
+  greenGrad.addColorStop(0, "#41db6a");
+  greenGrad.addColorStop(1, "#22a747");
 
-  const stripePat = createDiagonalStripePattern();
-  if (donutChart) donutChart.destroy();
-  donutChart = new Chart($("#chart-donut-xai").getContext("2d"), {
-    type: "doughnut",
+  const colors = values.map((_, i) => {
+    if (i < activeIdx) return "#d9e1dc";
+    if (i === activeIdx) return activeGrad;
+    return greenGrad;
+  });
+
+  // Custom Chart.js plugin for dashed average line + crisp floating pill above active bar
+  const overlayPlugin = {
+    id: "ecoBarOverlay",
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea, scales } = chart;
+      const yAvg = scales.y.getPixelForValue(avgVal);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(82, 102, 90, 0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(chartArea.left, yAvg);
+      ctx.lineTo(chartArea.right, yAvg);
+      ctx.stroke();
+
+      const meta = chart.getDatasetMeta(0);
+      const bar = meta.data[activeIdx];
+      if (bar) {
+        const labelText = `${formatMoney(values[activeIdx], 0)}`;
+        ctx.font = "700 11px Manrope, sans-serif";
+        const tw = ctx.measureText(labelText).width;
+        const pw = tw + 18;
+        const ph = 24;
+        const px = Math.min(chartArea.right - pw, Math.max(chartArea.left, bar.x - pw / 2));
+        const py = Math.max(chartArea.top + 2, bar.y - ph - 10);
+
+        ctx.setLineDash([]);
+        ctx.shadowColor = "rgba(11, 32, 19, 0.25)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = "#0e2417";
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 8);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(labelText, px + pw / 2, py + ph / 2);
+      }
+      ctx.restore();
+    },
+  };
+
+  if (sensitivityChart) sensitivityChart.destroy();
+  sensitivityChart = new Chart(chartCtx, {
+    type: "bar",
     data: {
-      labels: [lbl1, lbl2, "Lainnya"],
+      labels,
       datasets: [
         {
-          data: [top1.attention_pct, top2.attention_pct, restPct],
-          backgroundColor: [stripePat, "#22c55e", "#facc15"],
-          borderColor: "#1a1b1e",
-          borderWidth: 4,
-          borderRadius: 12,
+          data: values,
+          backgroundColor: colors,
+          borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 4, bottomRight: 4 },
+          borderSkipped: false,
+          barPercentage: 0.54,
         },
       ],
     },
     options: {
       responsive: true,
-      maintainAspectRatio: true,
-      cutout: "70%",
-      plugins: { legend: { display: false } },
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#0e2417",
+          titleFont: { family: "Manrope", size: 12, weight: "700" },
+          bodyFont: { family: "Manrope", size: 12 },
+          padding: 10,
+          cornerRadius: 10,
+          displayColors: false,
+          callbacks: {
+            label: (ctx) => `Estimasi: ${formatMoney(ctx.raw)} / malam`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: "#7f8f85", font: { size: 11, weight: 600 } },
+        },
+        y: {
+          beginAtZero: true,
+          grace: "22%",
+          border: { display: false },
+          grid: { color: "rgba(16, 24, 19, 0.055)", drawTicks: false },
+          ticks: {
+            color: "#8a988f",
+            padding: 8,
+            font: { size: 10, weight: 600 },
+            callback: (v) => (currencyMode === "IDR" ? `${Math.round((v * USD_TO_IDR) / 1e6)}jt` : `$${v}`),
+          },
+        },
+      },
     },
+    plugins: [overlayPlugin],
   });
 }
 
-function renderCapsuleBars(data) {
-  const items = [
-    ...data.what_if_room_types.map((w) => ({
-      label: w.room_type === "Entire home/apt" ? "Rumah" : w.room_type === "Private room" ? "Pribadi" : "Bersama",
-      val: w.ensemble_usd,
-    })),
-    ...data.city_benchmarks.map((c) => ({
-      label: c.city,
-      val: c.ensemble_usd,
-    })),
-  ];
+function buildSparklineSvg(vals) {
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const span = maxV - minV || 1;
+  const pts = vals
+    .map((v, i) => {
+      const x = 4 + i * 32;
+      const y = 22 - ((v - minV) / span) * 16;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const up = vals[vals.length - 1] >= vals[0];
+  const color = up ? "#2db552" : "#e0474c";
+  return `<svg width="74" height="26" viewBox="0 0 74 26" fill="none"><polyline points="${pts}" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
 
-  const maxVal = Math.max(...items.map((i) => i.val), 100);
-  $("#capsule-bars").innerHTML = items
-    .map((item) => {
-      const pct = Math.max(14, Math.min(100, (item.val / maxVal) * 100));
-      const shortMoney = currencyMode === "IDR" ? `${((item.val * USD_TO_IDR) / 1e6).toFixed(1)}jt` : `$${Math.round(item.val)}`;
+function renderCityTable(matrix, payload) {
+  const selectedRoom = $("#table-room").value || payload.room_type;
+  const q = ($("#city-search").value || "").toLowerCase().trim();
+  const cities = Object.keys(matrix).filter((code) => {
+    if (!q) return true;
+    const info = CITY_INFO[code] || { name: code, region: "" };
+    return code.toLowerCase().includes(q) || info.name.toLowerCase().includes(q) || info.region.toLowerCase().includes(q);
+  });
+
+  $("#city-tbody").innerHTML = cities
+    .map((code) => {
+      const info = CITY_INFO[code] || { name: code, region: "AS", color: "#2db552" };
+      const row = matrix[code][selectedRoom];
+      const sparkVals = [
+        matrix[code]["Shared room"]?.ensemble_usd || row.ensemble_usd,
+        matrix[code]["Private room"]?.ensemble_usd || row.ensemble_usd,
+        matrix[code]["Entire home/apt"]?.ensemble_usd || row.ensemble_usd,
+      ];
+      const tier = getTier(row.ensemble_usd);
+      const activeCls = code === payload.city ? "current" : "";
       return `
-        <div class="cap-col">
-          <span class="cap-val mono">${shortMoney}</span>
-          <div class="cap-track">
-            <div class="cap-fill" style="height: ${pct.toFixed(1)}%;"></div>
-          </div>
-          <span class="cap-lbl">${item.label}</span>
-        </div>
+        <tr class="${activeCls}" data-city="${code}">
+          <td>
+            <div class="city-cell">
+              <span class="city-badge" style="background:${info.color}">${code.slice(0, 3).toUpperCase()}</span>
+              <div>
+                <div class="city-name">${info.name}</div>
+                <div class="city-state">${info.region}</div>
+              </div>
+            </div>
+          </td>
+          <td>${formatMoney(row.mlp_usd, 0)}</td>
+          <td>${formatMoney(row.tabnet_usd, 0)}</td>
+          <td>${buildSparklineSvg(sparkVals)}</td>
+          <td><span class="tier ${tier.cls}">${tier.label}</span></td>
+          <td class="total">${formatMoney(row.ensemble_usd)}</td>
+          <td><button type="button" class="dots-btn" title="Edit di Prediksi Detail">⋮</button></td>
+        </tr>
       `;
     })
     .join("");
+
+  $("#city-tbody").querySelectorAll("tr").forEach((tr) => {
+    tr.addEventListener("click", (e) => {
+      const code = tr.dataset.city;
+      const centroid = appMetadata.feature_metadata.city_centroids[code];
+      $("#city").value = code;
+      $("#map-city").value = code;
+      if (centroid) {
+        $("#latitude").value = centroid.latitude;
+        $("#longitude").value = centroid.longitude;
+        if (map && marker) {
+          marker.setLatLng([centroid.latitude, centroid.longitude]);
+          map.setView([centroid.latitude, centroid.longitude], 11);
+        }
+      }
+      runPrediction();
+      if (e.target.closest(".dots-btn")) {
+        switchView("predict");
+      }
+    });
+  });
 }
 
 function renderXaiCharts(xai) {
   const topMlp = xai.mlp_local.slice(0, 7);
   const topTab = xai.tabnet_local.slice(0, 7);
-  const textColor = "#9ca3af";
-  const gridColor = "rgba(255,255,255,0.06)";
 
   if (mlpXaiChart) mlpXaiChart.destroy();
   mlpXaiChart = new Chart($("#chart-mlp-xai").getContext("2d"), {
     type: "bar",
     data: {
-      labels: topMlp.map((d) => FEATURE_LABELS_ID[d.label] || d.label),
+      labels: topMlp.map((d) => FEATURE_LABELS[d.label] || d.label),
       datasets: [
         {
           data: topMlp.map((d) => d.impact),
-          backgroundColor: topMlp.map((d) => (d.impact >= 0 ? "#22c55e" : "#facc15")),
-          borderRadius: 8,
+          backgroundColor: topMlp.map((d) => (d.impact >= 0 ? "#2db552" : "#e0474c")),
+          borderRadius: 6,
         },
       ],
     },
@@ -385,8 +575,8 @@ function renderXaiCharts(xai) {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: "JetBrains Mono", size: 11 } } },
-        y: { grid: { display: false }, ticks: { color: "#fff", font: { size: 12, weight: 600 } } },
+        x: { grid: { color: "#eef2ef" } },
+        y: { grid: { display: false }, ticks: { color: "#101813", font: { weight: 600 } } },
       },
     },
   });
@@ -395,12 +585,12 @@ function renderXaiCharts(xai) {
   tabnetXaiChart = new Chart($("#chart-tabnet-xai").getContext("2d"), {
     type: "bar",
     data: {
-      labels: topTab.map((d) => FEATURE_LABELS_ID[d.label] || d.label),
+      labels: topTab.map((d) => FEATURE_LABELS[d.label] || d.label),
       datasets: [
         {
           data: topTab.map((d) => d.attention_pct),
-          backgroundColor: "#22c55e",
-          borderRadius: 8,
+          backgroundColor: "#2db552",
+          borderRadius: 6,
         },
       ],
     },
@@ -410,93 +600,89 @@ function renderXaiCharts(xai) {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: {
-          beginAtZero: true,
-          grid: { color: gridColor },
-          ticks: { color: textColor, callback: (v) => `${v}%`, font: { family: "JetBrains Mono", size: 11 } },
-        },
-        y: { grid: { display: false }, ticks: { color: "#fff", font: { size: 12, weight: 600 } } },
+        x: { beginAtZero: true, grid: { color: "#eef2ef" }, ticks: { callback: (v) => `${v}%` } },
+        y: { grid: { display: false }, ticks: { color: "#101813", font: { weight: 600 } } },
       },
     },
   });
 }
 
-function updateAllViews(data, payload) {
-  const { mlp, tabnet, ensemble } = data.predictions;
-  const roomId = ROOM_LABELS_ID[payload.room_type] || payload.room_type;
+function updateAllUI(data, payload) {
+  const { mlp, tabnet, ensemble, delta_usd } = data.predictions;
+  const tier = getTier(ensemble.usd);
+  const info = CITY_INFO[payload.city] || { name: payload.city };
 
-  // Dashboard Hero
-  $("#dash-ens-price").innerHTML = formatMoneySplitHtml(ensemble.usd);
-  $("#dash-models-line").textContent = `MLP ${formatMoney(mlp.usd)} · TabNet ${formatMoney(tabnet.usd)}`;
-  $("#dash-active-sub").textContent = `${payload.city} · ${roomId} · ${payload.accommodates} Tamu`;
+  // Top 3 KPIs
+  const diffPctMlp = (((mlp.usd - tabnet.usd) / (tabnet.usd || 1)) * 100).toFixed(1);
+  const diffPctTab = (((tabnet.usd - mlp.usd) / (mlp.usd || 1)) * 100).toFixed(1);
 
-  // Bars Hero
-  $("#bars-hero-price").innerHTML = formatMoneySplitHtml(ensemble.usd);
+  $("#kpi-ens").textContent = formatMoney(ensemble.usd);
+  $("#kpi-ens-trend").textContent = `Kelas ${tier.label} · ${info.name}`;
+  $("#kpi-mlp").textContent = formatMoney(mlp.usd);
+  $("#kpi-mlp-trend").textContent = `${diffPctMlp >= 0 ? "+" : ""}${diffPctMlp}% vs TabNet · R² 0.64`;
+  $("#kpi-tabnet").textContent = formatMoney(tabnet.usd);
+  $("#kpi-tabnet-trend").textContent = `${diffPctTab >= 0 ? "+" : ""}${diffPctTab}% vs MLP · Attention`;
 
-  // Predictor Side
-  $("#pred-ens-price").textContent = formatMoney(ensemble.usd);
-  $("#pred-meta-line").textContent = `${payload.city} · ${roomId} · ${payload.bedrooms} Kamar`;
-  $("#pred-mlp-price").textContent = formatMoney(mlp.usd);
-  $("#pred-tabnet-price").textContent = formatMoney(tabnet.usd);
+  const kpiMlpEl = $("#kpi-mlp-trend");
+  const kpiTabEl = $("#kpi-tabnet-trend");
+  kpiMlpEl.className = `kpi-trend ${mlp.usd >= tabnet.usd ? "up" : "down"}`;
+  kpiTabEl.className = `kpi-trend ${tabnet.usd >= mlp.usd ? "up" : "down"}`;
+
+  // Mini bars inside the 3 KPI cards
+  const sens6 = data.guest_sensitivity.slice(0, 6);
+  const activeBarIdx = Math.min(5, Math.max(0, payload.accommodates - 1));
+  renderMiniBars("mini-ens", sens6.map((s) => s.ensemble_usd), activeBarIdx, "g");
+  renderMiniBars("mini-mlp", sens6.map((s) => s.mlp_usd), activeBarIdx, "g");
+  renderMiniBars("mini-tabnet", sens6.map((s) => s.tabnet_usd), activeBarIdx, tabnet.usd >= mlp.usd ? "g" : "r");
+
+  // Map Glass Card
+  $("#mg-city").textContent = info.name;
+  $("#mg-tier").textContent = tier.label;
+  $("#mg-price").textContent = `${formatMoney(ensemble.usd, 0)} ↗`;
+
+  // Predict View Side
+  $("#res-ens").textContent = formatMoney(ensemble.usd);
+  $("#res-tier-pill").textContent = `Kelas ${tier.label}`;
+  $("#res-meta").textContent = `${info.name} · ${ROOM_LABELS[payload.room_type] || payload.room_type} · ${payload.accommodates} tamu`;
+  $("#res-mlp").textContent = formatMoney(mlp.usd);
+  $("#res-mlp-sub").textContent = `${diffPctMlp >= 0 ? "+" : ""}${diffPctMlp}% vs TabNet`;
+  $("#res-tabnet").textContent = formatMoney(tabnet.usd);
+  $("#res-tabnet-sub").textContent = `${diffPctTab >= 0 ? "+" : ""}${diffPctTab}% vs MLP`;
 
   $("#whatif-list").innerHTML = data.what_if_room_types
     .map((w) => {
-      const active = w.room_type === payload.room_type ? "active" : "";
-      return `
-        <div class="whatif-row ${active}">
-          <span>${ROOM_LABELS_ID[w.room_type] || w.room_type}</span>
-          <strong class="mono">${formatMoney(w.ensemble_usd)}</strong>
-        </div>
-      `;
+      const cls = w.room_type === payload.room_type ? "active" : "";
+      return `<div class="whatif-row ${cls}" data-room="${w.room_type}"><span>${ROOM_LABELS[w.room_type] || w.room_type}</span><strong>${formatMoney(w.ensemble_usd)}</strong></div>`;
     })
     .join("");
+  $("#whatif-list").querySelectorAll(".whatif-row").forEach((row) => {
+    row.addEventListener("click", () => {
+      const rt = row.dataset.room;
+      $("#room_type").value = rt;
+      $$("#room-seg .room-opt").forEach((b) => b.classList.toggle("active", b.dataset.val === rt));
+      runPrediction();
+    });
+  });
 
-  renderDonut(data.xai.tabnet_local);
-  renderCapsuleBars(data);
-  renderXaiCharts(data.xai);
-}
-
-function renderScenariosList() {
-  const q = ($("#global-search").value || "").toLowerCase().trim();
-  const filtered = presetResults.filter(
-    (item) =>
-      !q ||
-      item.label.toLowerCase().includes(q) ||
-      item.payload.city.toLowerCase().includes(q) ||
-      item.payload.property_type.toLowerCase().includes(q)
-  );
-
-  $("#dash-scenarios-list").innerHTML = filtered
+  const top4 = (data.xai?.tabnet_local || []).slice(0, 4);
+  const maxAtt = Math.max(...top4.map((f) => f.attention_pct), 1);
+  $("#pred-top-factors").innerHTML = top4
     .map(
-      (item, idx) => `
-      <div class="tx-item ${item.label === activeLabel ? "active" : ""}" data-idx="${idx}">
-        <div class="tx-left">
-          <div class="tx-avatar">${item.payload.city.slice(0, 3).toUpperCase()}</div>
-          <div style="min-width:0">
-            <div class="tx-name">${item.label.replace(/\s*\([^)]*\)/, "")}</div>
-            <div class="tx-sub">${item.payload.city} · ${ROOM_LABELS_ID[item.payload.room_type] || item.payload.room_type}</div>
-          </div>
+      (f) => `
+      <div class="tf-item">
+        <div class="tf-top">
+          <span>${FEATURE_LABELS[f.label] || f.label}</span>
+          <span>${f.attention_pct}%</span>
         </div>
-        <div class="tx-right">
-          <div class="tx-price mono">${formatMoney(item.data.predictions.ensemble.usd)}</div>
-          <div class="tx-tier">${getTier(item.data.predictions.ensemble.usd)}</div>
-        </div>
+        <div class="tf-bar"><div class="tf-fill" style="width:${Math.round((f.attention_pct / maxAtt) * 100)}%"></div></div>
       </div>
     `
     )
     .join("");
 
-  $("#dash-scenarios-list").querySelectorAll(".tx-item").forEach((el) => {
-    el.addEventListener("click", () => {
-      const picked = filtered[parseInt(el.dataset.idx, 10)];
-      if (picked) {
-        applyPreset({ ...picked.payload, id: picked.id, label: picked.label });
-        lastPrediction = picked.data;
-        updateAllViews(picked.data, picked.payload);
-        renderScenariosList();
-      }
-    });
-  });
+  renderSensitivityChart(data.guest_sensitivity, payload.accommodates);
+  renderCityTable(data.city_room_matrix, payload);
+  renderXaiCharts(data.xai);
 }
 
 async function runPrediction() {
@@ -510,29 +696,58 @@ async function runPrediction() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Prediction error");
     lastPrediction = data;
-    updateAllViews(data, payload);
+    updateAllUI(data, payload);
   } catch (err) {
     console.error(err);
   }
 }
 
+function renderAnalyticsCharts(metricsData) {
+  const rows = metricsData.test_metrics;
+  const labels = rows.map((r) => r.Model);
+  if (metricsLogChart) metricsLogChart.destroy();
+  metricsLogChart = new Chart($("#chart-metrics-log").getContext("2d"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "RMSE (log)", data: rows.map((r) => r["RMSE (log)"]), backgroundColor: "#2db552", borderRadius: 6 },
+        { label: "MAE (log)", data: rows.map((r) => r["MAE (log)"]), backgroundColor: "#10291a", borderRadius: 6 },
+        { label: "R² (log)", data: rows.map((r) => r["R2 (log)"]), backgroundColor: "#89d69c", borderRadius: 6 },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+  });
+
+  if (metricsUsdChart) metricsUsdChart.destroy();
+  metricsUsdChart = new Chart($("#chart-metrics-usd").getContext("2d"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "RMSE (USD)", data: rows.map((r) => r["RMSE (USD)"]), backgroundColor: "#2db552", borderRadius: 6 },
+        { label: "MAE (USD)", data: rows.map((r) => r["MAE (USD)"]), backgroundColor: "#10291a", borderRadius: 6 },
+        { label: "MAPE (%)", data: rows.map((r) => r["MAPE (%)"]), backgroundColor: "#d97706", borderRadius: 6 },
+      ],
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+  });
+}
+
 function renderAnalytics(metricsData) {
   const rows = metricsData.test_metrics;
-  const textColor = "#9ca3af";
-  const gridColor = "rgba(255,255,255,0.06)";
-
   $("#metrics-table tbody").innerHTML = rows
     .map(
       (r, idx) => `
-      <tr class="${idx === 2 ? "highlight-row" : ""}">
-        <td><strong>${r.Model}</strong></td>
-        <td class="mono">${r["RMSE (log)"]}</td>
-        <td class="mono">${r["MAE (log)"]}</td>
-        <td class="mono">${r["R2 (log)"]}</td>
-        <td class="mono">$${r["RMSE (USD)"]}</td>
-        <td class="mono">$${r["MAE (USD)"]}</td>
-        <td class="mono">${r["MAPE (%)"]}%</td>
-        <td class="mono">${r["R2 (USD)"]}</td>
+      <tr class="${idx === 2 ? "best" : ""}">
+        <td>${r.Model}</td>
+        <td>${r["RMSE (log)"]}</td>
+        <td>${r["MAE (log)"]}</td>
+        <td>${r["R2 (log)"]}</td>
+        <td>$${r["RMSE (USD)"]}</td>
+        <td>$${r["MAE (USD)"]}</td>
+        <td>${r["MAPE (%)"]}%</td>
+        <td>${r["R2 (USD)"]}</td>
       </tr>
     `
     )
@@ -542,10 +757,10 @@ function renderAnalytics(metricsData) {
   $("#mlp-tuning-table tbody").innerHTML = metricsData.mlp_tuning
     .map(
       (r) => `
-      <tr class="${r.config === bestMlp.config ? "highlight-row" : ""}">
+      <tr class="${r.config === bestMlp.config ? "best" : ""}">
         <td>${r.config}</td>
-        <td class="mono">${Number(r.val_rmse).toFixed(5)}</td>
-        <td class="mono">${r.epochs}</td>
+        <td>${Number(r.val_rmse).toFixed(5)}</td>
+        <td>${r.epochs}</td>
       </tr>
     `
     )
@@ -555,66 +770,23 @@ function renderAnalytics(metricsData) {
   $("#tabnet-tuning-table tbody").innerHTML = metricsData.tabnet_tuning
     .map(
       (r) => `
-      <tr class="${r.config === bestTab.config ? "highlight-row" : ""}">
+      <tr class="${r.config === bestTab.config ? "best" : ""}">
         <td>${r.config}</td>
-        <td class="mono">${Number(r.val_rmse).toFixed(5)}</td>
+        <td>${Number(r.val_rmse).toFixed(5)}</td>
       </tr>
     `
     )
     .join("");
 
-  const labels = rows.map((r) => r.Model);
-  if (metricsLogChart) metricsLogChart.destroy();
-  metricsLogChart = new Chart($("#chart-metrics-log").getContext("2d"), {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        { label: "RMSE (log)", data: rows.map((r) => r["RMSE (log)"]), backgroundColor: "#22c55e", borderRadius: 8 },
-        { label: "MAE (log)", data: rows.map((r) => r["MAE (log)"]), backgroundColor: "#facc15", borderRadius: 8 },
-        { label: "R² (log)", data: rows.map((r) => r["R2 (log)"]), backgroundColor: "#ffffff", borderRadius: 8 },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#fff" } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { color: textColor } },
-        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
-      },
-    },
-  });
-
-  if (metricsUsdChart) metricsUsdChart.destroy();
-  metricsUsdChart = new Chart($("#chart-metrics-usd").getContext("2d"), {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        { label: "RMSE (USD)", data: rows.map((r) => r["RMSE (USD)"]), backgroundColor: "#22c55e", borderRadius: 8 },
-        { label: "MAE (USD)", data: rows.map((r) => r["MAE (USD)"]), backgroundColor: "#facc15", borderRadius: 8 },
-        { label: "MAPE (%)", data: rows.map((r) => r["MAPE (%)"]), backgroundColor: "#ffffff", borderRadius: 8 },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#fff" } } },
-      scales: {
-        x: { grid: { display: false }, ticks: { color: textColor } },
-        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
-      },
-    },
-  });
+  renderAnalyticsCharts(metricsData);
 
   const gallery = $("#plots-gallery");
   gallery.innerHTML = PLOT_ITEMS.map(
     (p) => `
-      <div class="plot-item" data-src="/plots/${p.file}" data-title="${p.title}">
+      <figure data-src="/plots/${p.file}" data-title="${p.title}">
         <img src="/plots/${p.file}" alt="${p.title}" loading="lazy" />
-        <div class="plot-item-title">${p.title}</div>
-      </div>
+        <figcaption>${p.title}</figcaption>
+      </figure>
     `
   ).join("");
 
@@ -623,122 +795,123 @@ function renderAnalytics(metricsData) {
     $("#lightbox-caption").textContent = title;
     $("#lightbox").hidden = false;
   };
-  gallery.querySelectorAll(".plot-item").forEach((c) => {
-    c.addEventListener("click", () => openLightbox(c.dataset.src, c.dataset.title));
+  gallery.querySelectorAll("figure").forEach((fig) => {
+    fig.addEventListener("click", () => openLightbox(fig.dataset.src, fig.dataset.title));
   });
-  $$(".lightbox-trigger").forEach((img) => {
+  $$(".zoomable").forEach((img) => {
     img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
   });
   $("#lightbox-close").addEventListener("click", () => ($("#lightbox").hidden = true));
-  $("#lightbox .lightbox-backdrop").addEventListener("click", () => ($("#lightbox").hidden = true));
+  $("#lightbox .lb-backdrop").addEventListener("click", () => ($("#lightbox").hidden = true));
 }
 
 async function bootstrap() {
-  initNavigation();
+  initSidebarAndControls();
   buildAmenitiesPills();
 
   const res = await fetch("/api/metadata");
   appMetadata = await res.json();
   const { feature_metadata, metrics_comparison, presets } = appMetadata;
 
+  // Populate custom property dropdown menu
+  const presetMenu = $("#preset-menu");
+  presetMenu.innerHTML = presets
+    .map(
+      (p) => `
+      <button type="button" class="ws-option" role="option" data-id="${p.id}">
+        <span>
+          <span class="ws-opt-title">${p.label.replace(/\s*\([^)]*\)/, "")}</span>
+          <span class="ws-opt-sub">${p.city} · ${ROOM_LABELS[p.room_type] || p.room_type} · ${p.accommodates} tamu</span>
+        </span>
+        <span class="ws-opt-check">✓</span>
+      </button>
+    `
+    )
+    .join("");
+  presetMenu.querySelectorAll(".ws-option").forEach((opt) => {
+    opt.addEventListener("click", () => {
+      const found = presets.find((p) => p.id === opt.dataset.id);
+      if (found) {
+        applyPreset(found);
+        runPrediction();
+      }
+      presetMenu.hidden = true;
+      $("#preset-trigger").setAttribute("aria-expanded", "false");
+    });
+  });
   populateSelect("city", feature_metadata.categorical_options.city_clean);
-  populateSelect("q-city", feature_metadata.categorical_options.city_clean);
-  populateSelect("room_type", feature_metadata.categorical_options.room_type_clean, ROOM_LABELS_ID);
-  populateSelect("q-room", feature_metadata.categorical_options.room_type_clean, ROOM_LABELS_ID);
+  populateSelect("map-city", feature_metadata.categorical_options.city_clean);
+  populateSelect("room_type", feature_metadata.categorical_options.room_type_clean, ROOM_LABELS);
+  const roomSubs = {
+    "Entire home/apt": "Privasi penuh 1 unit",
+    "Private room": "Kamar privat + area bersama",
+    "Shared room": "Berbagi kamar hemat",
+  };
+  $("#room-seg").innerHTML = feature_metadata.categorical_options.room_type_clean
+    .map(
+      (rt) => `
+      <button type="button" class="room-opt" data-val="${rt}">
+        <span class="room-opt-title">${ROOM_LABELS[rt] || rt}</span>
+        <span class="room-opt-sub">${roomSubs[rt] || ""}</span>
+      </button>
+    `
+    )
+    .join("");
+  $$("#room-seg .room-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("#room_type").value = btn.dataset.val;
+      $$("#room-seg .room-opt").forEach((b) => b.classList.toggle("active", b === btn));
+      runPrediction();
+    });
+  });
+  populateSelect("table-room", feature_metadata.categorical_options.room_type_clean, ROOM_LABELS);
   populateSelect("property_type", feature_metadata.categorical_options.property_type_clean);
   populateSelect("bed_type", feature_metadata.categorical_options.bed_type_clean);
   populateSelect("cancellation_policy", feature_metadata.categorical_options.cancellation_policy_clean);
 
-  const syncCityCoords = (cityVal) => {
-    const centroid = feature_metadata.city_centroids[cityVal];
+  const syncCity = (cityCode) => {
+    const centroid = feature_metadata.city_centroids[cityCode];
+    $("#city").value = cityCode;
+    $("#map-city").value = cityCode;
     if (centroid) {
       $("#latitude").value = centroid.latitude;
       $("#longitude").value = centroid.longitude;
       if (map && marker) {
         marker.setLatLng([centroid.latitude, centroid.longitude]);
-        map.setView([centroid.latitude, centroid.longitude], 12);
+        map.setView([centroid.latitude, centroid.longitude], 11);
       }
     }
+    runPrediction();
   };
 
-  $("#city").addEventListener("change", () => {
-    syncCityCoords($("#city").value);
-    syncQuickCardFromForm();
-    runPrediction();
+  $("#city").addEventListener("change", () => syncCity($("#city").value));
+  $("#map-city").addEventListener("change", () => syncCity($("#map-city").value));
+
+  $("#table-room").addEventListener("change", () => {
+    if (lastPrediction) renderCityTable(lastPrediction.city_room_matrix, collectPayload());
+  });
+
+  $("#sens-model").addEventListener("change", () => {
+    if (lastPrediction) renderSensitivityChart(lastPrediction.guest_sensitivity, collectPayload().accommodates);
   });
 
   ["room_type", "property_type", "accommodates", "bedrooms", "beds", "bathrooms"].forEach((id) => {
-    $(`#${id}`).addEventListener("change", () => {
-      syncQuickCardFromForm();
-      runPrediction();
-    });
+    $(`#${id}`).addEventListener("change", runPrediction);
   });
 
-  // Quick calculator on Dashboard syncs back to main form
-  const runQuickCalc = () => {
-    const qCity = $("#q-city").value;
-    if ($("#city").value !== qCity) {
-      $("#city").value = qCity;
-      syncCityCoords(qCity);
-    }
-    $("#accommodates").value = $("#q-guests").value;
-    $("#room_type").value = $("#q-room").value;
-    $("#bedrooms").value = $("#q-bedrooms").value;
-    activeLabel = "Custom";
-    runPrediction();
-  };
-  $("#btn-quick-calc").addEventListener("click", runQuickCalc);
-  $("#btn-quick-sync").addEventListener("click", runQuickCalc);
-
-  $("#amenities_count").addEventListener("input", (e) => ($("#amenities-count-val").textContent = e.target.value));
-  $("#review_scores_rating").addEventListener("input", (e) => ($("#rating-val").textContent = e.target.value));
-  $("#host_response_rate").addEventListener("input", (e) => ($("#response-val").textContent = e.target.value));
-
-  $("#preset-buttons").innerHTML = presets
-    .map((p) => `<button type="button" class="preset-btn" data-id="${p.id}">${p.label}</button>`)
-    .join("");
-  $$(".preset-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const preset = presets.find((p) => p.id === btn.dataset.id);
-      if (preset) {
-        applyPreset(preset);
-        runPrediction();
-      }
-    });
-  });
-
-  $("#btn-reset-demo").addEventListener("click", () => {
-    applyPreset(presets[0]);
-    switchTab("dashboard");
-    runPrediction();
-  });
-
-  initMap(presets[0].latitude, presets[0].longitude);
-  applyPreset(presets[0]);
+  $("#amenities_count").addEventListener("input", (e) => ($("#amenities-count-val").textContent = `${e.target.value} item`));
+  $("#review_scores_rating").addEventListener("input", (e) => ($("#rating-val").textContent = `${e.target.value} / 100`));
+  $("#host_response_rate").addEventListener("input", (e) => ($("#response-val").textContent = `${e.target.value}%`));
 
   $("#predict-form").addEventListener("submit", (e) => {
     e.preventDefault();
     runPrediction();
   });
 
+  initMap(presets[0].latitude, presets[0].longitude);
+  applyPreset(presets[0]);
   renderAnalytics(metrics_comparison);
-
-  // Seed all 4 preset cards cleanly
-  presetResults = await Promise.all(
-    presets.map(async (p) => {
-      const r = await fetch("/api/predict", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(p),
-      });
-      const data = await r.json();
-      return { id: p.id, label: p.label, payload: p, data };
-    })
-  );
-
-  lastPrediction = presetResults[0].data;
-  updateAllViews(presetResults[0].data, presetResults[0].payload);
-  renderScenariosList();
+  await runPrediction();
 }
 
 document.addEventListener("DOMContentLoaded", bootstrap);
