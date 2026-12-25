@@ -1,0 +1,23 @@
+# Python / PDM
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pdm-build/
+.pdm-python
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw dataset (download from Kaggle, jangan commit file CSV besar jika >50MB)
+data/
+*.csv
+*.zip
+kaggle.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,25 @@
+[project]
+name = "uap-machine-learning"
+version = "0.1.0"
+description = "Prediksi Tarif Penginapan Airbnb per Malam Menggunakan MLP dan TabNet Berbasis Web (UAP Machine Learning UMM)"
+authors = [
+    {name = "Ilham Akbar Jamil", email = "ilhamakbarjamil@example.com"},
+]
+requires-python = ">=3.10,<3.13"
+readme = "README.md"
+license = {text = "MIT"}
+dependencies = [
+    "numpy>=1.26.4,<2.2",
+    "pandas==2.2.2",
+    "scikit-learn==1.6.1",
+    "joblib==1.4.2",
+    "torch>=2.3.0",
+    "pytorch-tabnet==4.1.0",
+    "matplotlib>=3.9.0",
+    "seaborn>=0.13.2",
+    "shap>=0.46.0",
+    "streamlit>=1.40.0",
+]
+
+[tool.pdm]
+distribution = false
