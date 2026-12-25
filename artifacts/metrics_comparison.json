@@ -1,0 +1,61 @@
+{
+  "test_metrics": [
+    {
+      "Model": "MLP (FNN)",
+      "RMSE (log)": 0.4304,
+      "MAE (log)": 0.3205,
+      "R2 (log)": 0.6407,
+      "RMSE (USD)": 116.27,
+      "MAE (USD)": 54.82,
+      "MAPE (%)": 33.32,
+      "R2 (USD)": 0.5191
+    },
+    {
+      "Model": "TabNet",
+      "RMSE (log)": 0.4385,
+      "MAE (log)": 0.3285,
+      "R2 (log)": 0.6271,
+      "RMSE (USD)": 116.11,
+      "MAE (USD)": 55.63,
+      "MAPE (%)": 35.3,
+      "R2 (USD)": 0.5204
+    },
+    {
+      "Model": "Ensemble (MLP + TabNet)",
+      "RMSE (log)": 0.431,
+      "MAE (log)": 0.3217,
+      "R2 (log)": 0.6398,
+      "RMSE (USD)": 115.74,
+      "MAE (USD)": 54.81,
+      "MAPE (%)": 33.97,
+      "R2 (USD)": 0.5235
+    }
+  ],
+  "mlp_tuning": [
+    {
+      "config": "MLP-Compact [128, 64]",
+      "val_rmse": 0.4554437797336459,
+      "epochs": 23
+    },
+    {
+      "config": "MLP-Deep [256, 128, 64, 32]",
+      "val_rmse": 0.4316316836712664,
+      "epochs": 60
+    },
+    {
+      "config": "MLP-Wide [512, 256, 128]",
+      "val_rmse": 0.4370965459746047,
+      "epochs": 45
+    }
+  ],
+  "tabnet_tuning": [
+    {
+      "config": "TabNet-Balanced (nd=16, steps=4)",
+      "val_rmse": 0.4395396846717272
+    },
+    {
+      "config": "TabNet-Rich (nd=32, steps=5)",
+      "val_rmse": 0.43748278243381533
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "input_dim": 60,
+  "hidden_dims": [
+    256,
+    128,
+    64,
+    32
+  ],
+  "dropout": 0.2,
+  "name": "MLP-Deep [256, 128, 64, 32]"
+}

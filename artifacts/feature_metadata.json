@@ -1,0 +1,258 @@
+{
+  "top_property_types": [
+    "Apartment",
+    "House",
+    "Condominium",
+    "Townhouse",
+    "Loft",
+    "Other",
+    "Guesthouse",
+    "Bed & Breakfast",
+    "Bungalow",
+    "Villa",
+    "Dorm",
+    "Guest suite"
+  ],
+  "top_amenities": {
+    "has_wifi": [
+      "wireless internet",
+      "wifi"
+    ],
+    "has_ac": [
+      "air conditioning"
+    ],
+    "has_kitchen": [
+      "kitchen"
+    ],
+    "has_parking": [
+      "free parking on premises",
+      "parking"
+    ],
+    "has_tv": [
+      "tv",
+      "cable tv"
+    ],
+    "has_washer": [
+      "washer"
+    ],
+    "has_dryer": [
+      "dryer"
+    ],
+    "has_pool": [
+      "pool"
+    ],
+    "has_elevator": [
+      "elevator",
+      "elevator in building"
+    ],
+    "has_gym": [
+      "gym"
+    ]
+  },
+  "numeric_features": [
+    "accommodates",
+    "bathrooms",
+    "bedrooms",
+    "beds",
+    "latitude",
+    "longitude",
+    "number_of_reviews",
+    "review_scores_rating",
+    "host_response_rate_num",
+    "host_tenure_years",
+    "amenities_count",
+    "guests_per_bedroom",
+    "beds_per_bedroom",
+    "description_len",
+    "cleaning_fee_bin",
+    "host_has_profile_pic_bin",
+    "host_identity_verified_bin",
+    "instant_bookable_bin",
+    "has_reviews",
+    "has_wifi",
+    "has_ac",
+    "has_kitchen",
+    "has_parking",
+    "has_tv",
+    "has_washer",
+    "has_dryer",
+    "has_pool",
+    "has_elevator",
+    "has_gym"
+  ],
+  "categorical_features": [
+    "city_clean",
+    "room_type_clean",
+    "property_type_clean",
+    "bed_type_clean",
+    "cancellation_policy_clean"
+  ],
+  "numeric_medians": {
+    "accommodates": 2.0,
+    "bathrooms": 1.0,
+    "bedrooms": 1.0,
+    "beds": 1.0,
+    "latitude": 40.6621,
+    "longitude": -76.997,
+    "number_of_reviews": 6.0,
+    "review_scores_rating": 96.0,
+    "host_response_rate_num": 100.0,
+    "host_tenure_years": 3.2608,
+    "amenities_count": 17.0,
+    "guests_per_bedroom": 2.0,
+    "beds_per_bedroom": 1.0,
+    "description_len": 1000.0,
+    "cleaning_fee_bin": 1.0,
+    "host_has_profile_pic_bin": 1.0,
+    "host_identity_verified_bin": 1.0,
+    "instant_bookable_bin": 0.0,
+    "has_reviews": 1.0,
+    "has_wifi": 1.0,
+    "has_ac": 1.0,
+    "has_kitchen": 1.0,
+    "has_parking": 0.0,
+    "has_tv": 1.0,
+    "has_washer": 1.0,
+    "has_dryer": 1.0,
+    "has_pool": 0.0,
+    "has_elevator": 0.0,
+    "has_gym": 0.0
+  },
+  "categorical_options": {
+    "city_clean": [
+      "Boston",
+      "Chicago",
+      "DC",
+      "LA",
+      "NYC",
+      "SF"
+    ],
+    "room_type_clean": [
+      "Entire home/apt",
+      "Private room",
+      "Shared room"
+    ],
+    "property_type_clean": [
+      "Apartment",
+      "Bed & Breakfast",
+      "Bungalow",
+      "Condominium",
+      "Dorm",
+      "Guest suite",
+      "Guesthouse",
+      "House",
+      "Loft",
+      "Other",
+      "Townhouse",
+      "Villa"
+    ],
+    "bed_type_clean": [
+      "Airbed",
+      "Couch",
+      "Futon",
+      "Pull-out Sofa",
+      "Real Bed"
+    ],
+    "cancellation_policy_clean": [
+      "flexible",
+      "moderate",
+      "strict",
+      "super_strict_30",
+      "super_strict_60"
+    ]
+  },
+  "city_centroids": {
+    "Boston": {
+      "latitude": 42.3453,
+      "longitude": -71.07704
+    },
+    "Chicago": {
+      "latitude": 41.90994,
+      "longitude": -87.66284
+    },
+    "DC": {
+      "latitude": 38.91206,
+      "longitude": -77.02264
+    },
+    "LA": {
+      "latitude": 34.06714,
+      "longitude": -118.34979
+    },
+    "NYC": {
+      "latitude": 40.7239,
+      "longitude": -73.95684
+    },
+    "SF": {
+      "latitude": 37.76853,
+      "longitude": -122.42674
+    }
+  },
+  "dataset_stats": {
+    "raw_rows": 74111,
+    "raw_cols": 29,
+    "clean_rows": 74110,
+    "model_features": 34
+  },
+  "tabnet_global_importance": [
+    {
+      "feature": "room_type_clean",
+      "importance": 0.18960563755896395
+    },
+    {
+      "feature": "latitude",
+      "importance": 0.10119583487193717
+    },
+    {
+      "feature": "has_tv",
+      "importance": 0.08685964715866393
+    },
+    {
+      "feature": "review_scores_rating",
+      "importance": 0.08336146499536058
+    },
+    {
+      "feature": "bedrooms",
+      "importance": 0.07290181960274227
+    },
+    {
+      "feature": "host_tenure_years",
+      "importance": 0.0657925268949254
+    },
+    {
+      "feature": "city_clean",
+      "importance": 0.05481955995007537
+    },
+    {
+      "feature": "bathrooms",
+      "importance": 0.054376686829948985
+    },
+    {
+      "feature": "accommodates",
+      "importance": 0.04964312906382578
+    },
+    {
+      "feature": "beds_per_bedroom",
+      "importance": 0.028809885018000424
+    },
+    {
+      "feature": "has_gym",
+      "importance": 0.02604161232123781
+    },
+    {
+      "feature": "has_ac",
+      "importance": 0.025143805461982135
+    },
+    {
+      "feature": "instant_bookable_bin",
+      "importance": 0.023712984021439072
+    },
+    {
+      "feature": "cancellation_policy_clean",
+      "importance": 0.019749929493224377
+    },
+    {
+      "feature": "has_elevator",
+      "importance": 0.017130659024145567
+    }
+  ]
+}
