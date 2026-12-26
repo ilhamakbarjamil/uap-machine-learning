@@ -80,12 +80,12 @@ const VIEW_META = {
 };
 
 const PLOT_ITEMS = [
-  { file: "eda_target_distribution.png", title: "EDA — Distribusi Harga per Kota" },
-  { file: "mlp_loss_curve.png", title: "Learning Curve — MLP (FNN)" },
-  { file: "tabnet_loss_curve.png", title: "Learning Curve — TabNet" },
-  { file: "actual_vs_predicted.png", title: "Actual vs Predicted (MLP & TabNet)" },
-  { file: "tabnet_feature_importance.png", title: "TabNet Global Feature Importance" },
-  { file: "shap_summary_mlp.png", title: "SHAP Summary — MLP" },
+  { file: "eda_target_distribution.png", title: "EDA — Distribusi Harga per Kota", cat: "eval" },
+  { file: "mlp_loss_curve.png", title: "Kurva Belajar — MLP (FNN)", cat: "curve" },
+  { file: "tabnet_loss_curve.png", title: "Kurva Belajar — TabNet", cat: "curve" },
+  { file: "actual_vs_predicted.png", title: "Harga Asli vs Prediksi (MLP & TabNet)", cat: "eval" },
+  { file: "tabnet_feature_importance.png", title: "Faktor Utama — TabNet Attention", cat: "xai" },
+  { file: "shap_summary_mlp.png", title: "Faktor Utama — SHAP MLP", cat: "xai" },
 ];
 
 const USD_TO_IDR = 16000;
@@ -99,8 +99,9 @@ let activeSensModel = "ensemble_usd";
 let sensitivityChart = null;
 let mlpXaiChart = null;
 let tabnetXaiChart = null;
-let metricsLogChart = null;
-let metricsUsdChart = null;
+let activeAnMode = "usd";
+let activePlotCat = "all";
+let analyticsMainChart = null;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -141,7 +142,7 @@ function switchView(viewName) {
   }
   if (viewName === "analytics") {
     setTimeout(() => {
-      if (appMetadata) renderAnalyticsCharts(appMetadata.metrics_comparison);
+      if (appMetadata) renderAnalyticsMainChart(appMetadata.metrics_comparison);
     }, 40);
   }
   if (viewName === "xai") {
@@ -157,6 +158,9 @@ function initSidebarAndControls() {
   });
 
   $("#btn-new-predict").addEventListener("click", () => switchView("predict"));
+  $$("[data-goto]").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.goto));
+  });
   $("#btn-jump-xai").addEventListener("click", () => switchView("xai"));
   $("#btn-back-dash").addEventListener("click", () => switchView("dashboard"));
 
@@ -220,6 +224,7 @@ function initSidebarAndControls() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") {
       e.preventDefault();
+      switchView("dashboard");
       $("#city-search").focus();
     }
   });
@@ -402,11 +407,11 @@ function renderSensitivityChart(sensitivity, activeGuests) {
   const values = subset.map((d) => d[metricKey]);
   const activeIdx = Math.max(0, subset.findIndex((d) => d.guests === activeGuests));
 
-  const softHatch = createDiagonalHatch("#8ec8a6", "rgba(255, 255, 255, 0.28)");
-  const activeHatch = createDiagonalHatch("#00a844", "rgba(40, 255, 122, 0.26)");
+  const softHatch = createDiagonalHatch("#b8cf96", "rgba(255, 255, 255, 0.34)");
+  const activeHatch = createDiagonalHatch("#84cc16", "rgba(217, 255, 79, 0.32)");
   const colors = values.map((_, i) => (i === activeIdx ? activeHatch : softHatch));
 
-  // Custom plugin: circular dot with white ring + floating emerald pill callout above active pill bar
+  // Custom plugin: circular dot with white ring + floating dark-lemon pill callout above active pill bar
   const overlayPlugin = {
     id: "capsuleCalloutOverlay",
     afterDatasetsDraw(chart) {
@@ -419,8 +424,8 @@ function renderSensitivityChart(sensitivity, activeGuests) {
       const dotX = bar.x;
       const dotY = bar.y + 4;
 
-      // White ring + neon-emerald dot at crown of active capsule
-      ctx.fillStyle = "#00a844";
+      // White ring + vivid lime dot at crown of active capsule
+      ctx.fillStyle = "#84cc16";
       ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -428,7 +433,7 @@ function renderSensitivityChart(sensitivity, activeGuests) {
       ctx.fill();
       ctx.stroke();
 
-      // Floating emerald pill callout + downward pointer
+      // Floating dark obsidian pill with electric lemon-lime text
       const labelText = formatMoney(values[activeIdx], 0);
       ctx.font = "700 11px Manrope, sans-serif";
       const tw = ctx.measureText(labelText).width;
@@ -437,10 +442,10 @@ function renderSensitivityChart(sensitivity, activeGuests) {
       const px = Math.min(chartArea.right - pw, Math.max(chartArea.left, dotX - pw / 2));
       const py = Math.max(2, dotY - ph - 14);
 
-      ctx.shadowColor = "rgba(0, 168, 68, 0.28)";
+      ctx.shadowColor = "rgba(17, 25, 12, 0.25)";
       ctx.shadowBlur = 10;
       ctx.shadowOffsetY = 3;
-      ctx.fillStyle = "#009e40";
+      ctx.fillStyle = "#111a0c";
       ctx.beginPath();
       ctx.roundRect(px, py, pw, ph, 999);
       ctx.fill();
@@ -455,7 +460,7 @@ function renderSensitivityChart(sensitivity, activeGuests) {
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#d4ff4d";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(labelText, px + pw / 2, py + ph / 2);
@@ -535,7 +540,7 @@ function buildSparklineSvg(vals) {
     })
     .join(" ");
   const up = vals[vals.length - 1] >= vals[0];
-  const color = up ? "#00d956" : "#e0474c";
+  const color = up ? "#65a30d" : "#e0474c";
   return `<svg width="74" height="26" viewBox="0 0 74 26" fill="none"><polyline points="${pts}" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
@@ -550,7 +555,7 @@ function renderCityTable(matrix, payload) {
 
   $("#city-tbody").innerHTML = cities
     .map((code) => {
-      const info = CITY_INFO[code] || { name: code, region: "AS", color: "#2db552" };
+      const info = CITY_INFO[code] || { name: code, region: "AS", color: "#65a30d" };
       const row = matrix[code][selectedRoom];
       const sparkVals = [
         matrix[code]["Shared room"]?.ensemble_usd || row.ensemble_usd,
@@ -615,7 +620,7 @@ function renderXaiCharts(xai) {
       datasets: [
         {
           data: topMlp.map((d) => d.impact),
-          backgroundColor: topMlp.map((d) => (d.impact >= 0 ? "#00d956" : "#e0474c")),
+          backgroundColor: topMlp.map((d) => (d.impact >= 0 ? "#84cc16" : "#e0474c")),
           borderRadius: 6,
         },
       ],
@@ -640,7 +645,7 @@ function renderXaiCharts(xai) {
       datasets: [
         {
           data: topTab.map((d) => d.attention_pct),
-          backgroundColor: "#00d956",
+          backgroundColor: "#14b8a6",
           borderRadius: 6,
         },
       ],
@@ -743,102 +748,264 @@ async function runPrediction() {
   }
 }
 
-function renderAnalyticsCharts(metricsData) {
+function renderAnalyticsMainChart(metricsData) {
+  const canvas = $("#chart-analytics-main");
+  if (!canvas || !metricsData?.test_metrics) return;
+
   const rows = metricsData.test_metrics;
-  const labels = rows.map((r) => r.Model);
-  if (metricsLogChart) metricsLogChart.destroy();
-  metricsLogChart = new Chart($("#chart-metrics-log").getContext("2d"), {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        { label: "RMSE (log)", data: rows.map((r) => r["RMSE (log)"]), backgroundColor: "#00d956", borderRadius: 6 },
-        { label: "MAE (log)", data: rows.map((r) => r["MAE (log)"]), backgroundColor: "#0a2b17", borderRadius: 6 },
-        { label: "R² (log)", data: rows.map((r) => r["R2 (log)"]), backgroundColor: "#7affad", borderRadius: 6 },
-      ],
-    },
-    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+  const labels = rows.map((r) => {
+    if (r.Model.includes("Ensemble")) return "Ensemble (Gabungan)";
+    if (r.Model.includes("MLP")) return "MLP (FNN)";
+    return "TabNet";
   });
 
-  if (metricsUsdChart) metricsUsdChart.destroy();
-  metricsUsdChart = new Chart($("#chart-metrics-usd").getContext("2d"), {
+  const subEl = $("#an-chart-sub");
+  let datasets = [];
+  let yTickFmt = (v) => v;
+  let tooltipFmt = (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}`;
+  let ySuggestedMax = undefined;
+
+  if (activeAnMode === "usd") {
+    if (subEl) subEl.textContent = "Selisih rata-rata (MAE) & penalti outlier (RMSE) dalam USD — makin rendah makin akurat";
+    datasets = [
+      {
+        label: "MAE (USD)",
+        data: rows.map((r) => r["MAE (USD)"]),
+        backgroundColor: "#9be520",
+        borderRadius: 10,
+        borderSkipped: false,
+        barPercentage: 0.65,
+        categoryPercentage: 0.58,
+      },
+      {
+        label: "RMSE (USD)",
+        data: rows.map((r) => r["RMSE (USD)"]),
+        backgroundColor: "#122119",
+        borderRadius: 10,
+        borderSkipped: false,
+        barPercentage: 0.65,
+        categoryPercentage: 0.58,
+      },
+    ];
+    yTickFmt = (v) => `$${v}`;
+    tooltipFmt = (ctx) => `${ctx.dataset.label}: $${Number(ctx.parsed.y).toFixed(2)}`;
+  } else if (activeAnMode === "log") {
+    if (subEl) subEl.textContent = "Error prediksi pada skala log_price (target training) — makin rendah makin presisi";
+    datasets = [
+      {
+        label: "RMSE (log)",
+        data: rows.map((r) => r["RMSE (log)"]),
+        backgroundColor: "#122119",
+        borderRadius: 10,
+        borderSkipped: false,
+        barPercentage: 0.65,
+        categoryPercentage: 0.58,
+      },
+      {
+        label: "MAE (log)",
+        data: rows.map((r) => r["MAE (log)"]),
+        backgroundColor: "#9be520",
+        borderRadius: 10,
+        borderSkipped: false,
+        barPercentage: 0.65,
+        categoryPercentage: 0.58,
+      },
+    ];
+    yTickFmt = (v) => Number(v).toFixed(2);
+    tooltipFmt = (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(4)}`;
+  } else {
+    if (subEl) subEl.textContent = "Persentase variasi tarif yang dijelaskan model (%) — makin tinggi makin akurat";
+    datasets = [
+      {
+        label: "R² Skala Log (%)",
+        data: rows.map((r) => Number((r["R2 (log)"] * 100).toFixed(2))),
+        backgroundColor: "#9be520",
+        borderRadius: 10,
+        borderSkipped: false,
+        barPercentage: 0.65,
+        categoryPercentage: 0.58,
+      },
+      {
+        label: "R² Skala USD (%)",
+        data: rows.map((r) => Number((r["R2 (USD)"] * 100).toFixed(2))),
+        backgroundColor: "#14b8a6",
+        borderRadius: 10,
+        borderSkipped: false,
+        barPercentage: 0.65,
+        categoryPercentage: 0.58,
+      },
+    ];
+    ySuggestedMax = 80;
+    yTickFmt = (v) => `${v}%`;
+    tooltipFmt = (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(2)}%`;
+  }
+
+  if (analyticsMainChart) analyticsMainChart.destroy();
+  analyticsMainChart = new Chart(canvas.getContext("2d"), {
     type: "bar",
-    data: {
-      labels,
-      datasets: [
-        { label: "RMSE (USD)", data: rows.map((r) => r["RMSE (USD)"]), backgroundColor: "#00d956", borderRadius: 6 },
-        { label: "MAE (USD)", data: rows.map((r) => r["MAE (USD)"]), backgroundColor: "#0a2b17", borderRadius: 6 },
-        { label: "MAPE (%)", data: rows.map((r) => r["MAPE (%)"]), backgroundColor: "#d97706", borderRadius: 6 },
-      ],
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            usePointStyle: true,
+            pointStyle: "circle",
+            padding: 16,
+            color: "#3f4b44",
+            font: { family: "Manrope, sans-serif", size: 12, weight: "600" },
+          },
+        },
+        tooltip: {
+          backgroundColor: "#111a0e",
+          titleColor: "#c4ff3a",
+          bodyColor: "#ffffff",
+          padding: 10,
+          cornerRadius: 10,
+          callbacks: { label: tooltipFmt },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: {
+            color: "#111810",
+            font: { family: "Manrope, sans-serif", size: 12, weight: "600" },
+          },
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: ySuggestedMax,
+          border: { display: false },
+          grid: { color: "rgba(15, 23, 18, 0.06)", tickBorderDash: [4, 4] },
+          ticks: {
+            color: "#6b7770",
+            font: { family: "Inter, sans-serif", size: 11 },
+            callback: yTickFmt,
+          },
+        },
+      },
     },
-    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
   });
 }
 
-function renderAnalytics(metricsData) {
-  const rows = metricsData.test_metrics;
-  $("#metrics-table tbody").innerHTML = rows
-    .map(
-      (r, idx) => `
-      <tr class="${idx === 2 ? "best" : ""}">
-        <td>${r.Model}</td>
-        <td>${r["RMSE (log)"]}</td>
-        <td>${r["MAE (log)"]}</td>
-        <td>${r["R2 (log)"]}</td>
-        <td>$${r["RMSE (USD)"]}</td>
-        <td>$${r["MAE (USD)"]}</td>
-        <td>${r["MAPE (%)"]}%</td>
-        <td>${r["R2 (USD)"]}</td>
-      </tr>
-    `
-    )
-    .join("");
+function openLightbox(src, title) {
+  $("#lightbox-img").src = src;
+  $("#lightbox-caption").textContent = title;
+  $("#lightbox").hidden = false;
+}
 
-  const bestMlp = metricsData.mlp_tuning.reduce((a, b) => (a.val_rmse < b.val_rmse ? a : b));
-  $("#mlp-tuning-table tbody").innerHTML = metricsData.mlp_tuning
-    .map(
-      (r) => `
-      <tr class="${r.config === bestMlp.config ? "best" : ""}">
-        <td>${r.config}</td>
-        <td>${Number(r.val_rmse).toFixed(5)}</td>
-        <td>${r.epochs}</td>
-      </tr>
-    `
-    )
-    .join("");
-
-  const bestTab = metricsData.tabnet_tuning.reduce((a, b) => (a.val_rmse < b.val_rmse ? a : b));
-  $("#tabnet-tuning-table tbody").innerHTML = metricsData.tabnet_tuning
-    .map(
-      (r) => `
-      <tr class="${r.config === bestTab.config ? "best" : ""}">
-        <td>${r.config}</td>
-        <td>${Number(r.val_rmse).toFixed(5)}</td>
-      </tr>
-    `
-    )
-    .join("");
-
-  renderAnalyticsCharts(metricsData);
-
+function renderPlotsGallery() {
   const gallery = $("#plots-gallery");
-  gallery.innerHTML = PLOT_ITEMS.map(
-    (p) => `
+  if (!gallery) return;
+  const items = activePlotCat === "all" ? PLOT_ITEMS : PLOT_ITEMS.filter((p) => p.cat === activePlotCat);
+  gallery.innerHTML = items
+    .map(
+      (p) => `
       <figure data-src="/plots/${p.file}" data-title="${p.title}">
         <img src="/plots/${p.file}" alt="${p.title}" loading="lazy" />
         <figcaption>${p.title}</figcaption>
       </figure>
     `
-  ).join("");
+    )
+    .join("");
 
-  const openLightbox = (src, title) => {
-    $("#lightbox-img").src = src;
-    $("#lightbox-caption").textContent = title;
-    $("#lightbox").hidden = false;
-  };
   gallery.querySelectorAll("figure").forEach((fig) => {
     fig.addEventListener("click", () => openLightbox(fig.dataset.src, fig.dataset.title));
   });
+}
+
+function renderAnalytics(metricsData) {
+  const rows = metricsData.test_metrics;
+  const bestRmseLog = Math.min(...rows.map((r) => r["RMSE (log)"]));
+  const bestR2Log = Math.max(...rows.map((r) => r["R2 (log)"]));
+  const bestMaeUsd = Math.min(...rows.map((r) => r["MAE (USD)"]));
+  const bestRmseUsd = Math.min(...rows.map((r) => r["RMSE (USD)"]));
+  const bestMape = Math.min(...rows.map((r) => r["MAPE (%)"]));
+
+  const fmtBest = (val, text, isBest) => (isBest ? `<span class="best-cell">${text}</span>` : text);
+
+  $("#metrics-table tbody").innerHTML = rows
+    .map((r) => {
+      const isEns = r.Model.includes("Ensemble");
+      const modelHtml = isEns
+        ? `<strong>Ensemble</strong><span class="sub-tag">MLP + TabNet</span>`
+        : `<strong>${r.Model}</strong>`;
+      return `
+      <tr class="${isEns ? "best" : ""}">
+        <td>${modelHtml}</td>
+        <td>${fmtBest(r["RMSE (log)"], r["RMSE (log)"].toFixed(4), r["RMSE (log)"] === bestRmseLog)}</td>
+        <td>${fmtBest(r["R2 (log)"], `${(r["R2 (log)"] * 100).toFixed(1)}%`, r["R2 (log)"] === bestR2Log)}</td>
+        <td>${fmtBest(r["MAE (USD)"], `$${r["MAE (USD)"].toFixed(2)}`, r["MAE (USD)"] === bestMaeUsd)}</td>
+        <td>${fmtBest(r["RMSE (USD)"], `$${r["RMSE (USD)"].toFixed(2)}`, r["RMSE (USD)"] === bestRmseUsd)}</td>
+        <td>${fmtBest(r["MAPE (%)"], `${r["MAPE (%)"].toFixed(1)}%`, r["MAPE (%)"] === bestMape)}</td>
+      </tr>
+    `;
+    })
+    .join("");
+
+  const bestMlp = metricsData.mlp_tuning.reduce((a, b) => (a.val_rmse < b.val_rmse ? a : b));
+  const bestTab = metricsData.tabnet_tuning.reduce((a, b) => (a.val_rmse < b.val_rmse ? a : b));
+
+  const combinedRows = [
+    ...metricsData.mlp_tuning.map((r) => ({
+      config: r.config,
+      meta: `MLP · ${r.epochs} epoch`,
+      val_rmse: Number(r.val_rmse),
+      isBest: r.config === bestMlp.config,
+    })),
+    ...metricsData.tabnet_tuning.map((r) => ({
+      config: r.config,
+      meta: "TabNet · Attention",
+      val_rmse: Number(r.val_rmse),
+      isBest: r.config === bestTab.config,
+    })),
+  ];
+
+  $("#tuning-combined-table tbody").innerHTML = combinedRows
+    .map(
+      (r) => `
+      <tr class="${r.isBest ? "best" : ""}">
+        <td>
+          <strong>${r.config}</strong>
+          <span class="sub-tag">${r.meta}</span>
+        </td>
+        <td><code>${r.val_rmse.toFixed(5)}</code></td>
+        <td>
+          <span class="status-pill ${r.isBest ? "is-best" : ""}">
+            ${r.isBest ? "Terpilih ✓" : "Pembanding"}
+          </span>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+
+  $$("#an-metric-seg .cseg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $$("#an-metric-seg .cseg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeAnMode = btn.dataset.mode;
+      renderAnalyticsMainChart(metricsData);
+    });
+  });
+
+  $$("#plot-filter-seg .cseg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $$("#plot-filter-seg .cseg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activePlotCat = btn.dataset.cat;
+      renderPlotsGallery();
+    });
+  });
+
+  renderAnalyticsMainChart(metricsData);
+  renderPlotsGallery();
+
   $$(".zoomable").forEach((img) => {
     img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
   });

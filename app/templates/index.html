@@ -22,26 +22,6 @@
         </div>
       </div>
 
-      <div class="ws-wrap" id="ws-wrap">
-        <button type="button" class="workspace" id="preset-trigger" aria-haspopup="listbox" aria-expanded="false">
-          <span class="ws-icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-          </span>
-          <span class="ws-text">
-            <span class="ws-kicker">Properti Aktif</span>
-            <span class="ws-name" id="ws-name">Cozy Manhattan Loft</span>
-          </span>
-          <svg class="ws-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <div class="ws-menu" id="preset-menu" role="listbox" hidden></div>
-      </div>
-
-      <div class="side-search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="text" id="city-search" placeholder="Cari kota..." autocomplete="off" />
-        <kbd>/</kbd>
-      </div>
-
       <div class="nav-label">MENU UTAMA</div>
       <nav class="nav" aria-label="Navigasi utama">
         <button class="nav-item active" data-view="dashboard">
@@ -215,6 +195,29 @@
                 <select id="table-room" aria-label="Pilih tipe kamar"></select>
               </div>
             </div>
+
+            <div class="table-toolbar">
+              <div class="ws-wrap table-preset-wrap" id="ws-wrap">
+                <button type="button" class="workspace table-preset-btn" id="preset-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="ws-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                  </span>
+                  <span class="ws-text">
+                    <span class="ws-kicker">Properti Aktif</span>
+                    <span class="ws-name" id="ws-name">Cozy Manhattan Loft</span>
+                  </span>
+                  <svg class="ws-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="ws-menu" id="preset-menu" role="listbox" hidden></div>
+              </div>
+
+              <div class="table-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="text" id="city-search" placeholder="Cari kota..." autocomplete="off" />
+                <kbd>/</kbd>
+              </div>
+            </div>
+
             <div class="table-wrap">
               <table class="city-table">
                 <thead>
@@ -456,41 +459,129 @@
       <!-- ============ VIEW: ANALITIK ============ -->
       <section class="view" id="view-analytics">
         <div class="grid-3">
-          <article class="card kpi kpi-dark"><div class="kpi-body"><div class="kpi-label">R² Terbaik (skala log)</div><div class="kpi-value">0.6407</div><div class="kpi-trend up">MLP-Deep [256,128,64,32]</div></div></article>
-          <article class="card kpi"><div class="kpi-body"><div class="kpi-label">MAE Terendah (USD)</div><div class="kpi-value">$54.81</div><div class="kpi-trend up">Ensemble MLP + TabNet</div></div></article>
-          <article class="card kpi"><div class="kpi-body"><div class="kpi-label">Data Uji (Test Set 15%)</div><div class="kpi-value">11,117</div><div class="kpi-trend up">dari 74,110 listing</div></div></article>
-
-          <article class="card span-2">
-            <div class="card-head"><h2>Error &amp; R² (skala log)</h2></div>
-            <div class="chart-area"><canvas id="chart-metrics-log"></canvas></div>
-          </article>
-          <article class="card">
-            <div class="card-head"><h2>Error harga (USD)</h2></div>
-            <div class="chart-area"><canvas id="chart-metrics-usd"></canvas></div>
+          <!-- Row 1: 3 Clear Verdict KPIs -->
+          <article class="card kpi kpi-dark">
+            <div class="kpi-body">
+              <div class="kpi-label">Akurasi Terbaik (Skala Log)</div>
+              <div class="kpi-value">64.1% <small>R²</small></div>
+              <div class="kpi-trend up">MLP-Deep · RMSE 0.4304</div>
+            </div>
+            <span class="verdict-pill-neon">Terbaik Log</span>
           </article>
 
-          <article class="card span-3">
-            <div class="card-head"><h2>Tabel Evaluasi Test Set</h2></div>
-            <div class="table-wrap">
-              <table class="plain-table" id="metrics-table">
-                <thead><tr><th>Model</th><th>RMSE (log)</th><th>MAE (log)</th><th>R² (log)</th><th>RMSE (USD)</th><th>MAE (USD)</th><th>MAPE</th><th>R² (USD)</th></tr></thead>
-                <tbody></tbody>
-              </table>
+          <article class="card kpi">
+            <div class="kpi-body">
+              <div class="kpi-label">Error Terendah (Skala USD)</div>
+              <div class="kpi-value">$54.81 <small>MAE</small></div>
+              <div class="kpi-trend up">Ensemble (MLP + TabNet)</div>
+            </div>
+            <span class="verdict-pill-soft">Terbaik USD</span>
+          </article>
+
+          <article class="card kpi">
+            <div class="kpi-body">
+              <div class="kpi-label">Data Uji Independen</div>
+              <div class="kpi-value">11,117 <small>listing</small></div>
+              <div class="kpi-trend up">15% dari 74,110 data bersih</div>
+            </div>
+            <span class="verdict-pill-soft">Held-out</span>
+          </article>
+
+          <!-- Row 2: Unified Interactive Model Comparison + Plain Takeaway -->
+          <article class="card span-2 chart-card">
+            <div class="card-head chart-head-pill">
+              <div class="chart-title-group">
+                <span class="chart-ico-circle" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                </span>
+                <div>
+                  <h2>Perbandingan Performa Model</h2>
+                  <p class="card-sub" id="an-chart-sub">Selisih prediksi harga asli dalam USD (lebih rendah lebih baik)</p>
+                </div>
+              </div>
+              <div class="chart-seg" id="an-metric-seg" role="tablist">
+                <button type="button" class="cseg-btn active" data-mode="usd">Harga (USD)</button>
+                <button type="button" class="cseg-btn" data-mode="log">Skala Log</button>
+                <button type="button" class="cseg-btn" data-mode="r2">Akurasi (R²)</button>
+              </div>
+            </div>
+            <div class="chart-area"><canvas id="chart-analytics-main"></canvas></div>
+          </article>
+
+          <article class="card stat-green takeaway-card">
+            <div class="stat-top">
+              <div class="stat-head-row">
+                <h2 style="margin:0; font-size:1.06rem">Kesimpulan Hasil</h2>
+                <span class="stat-chip">Ringkas</span>
+              </div>
+              <p class="takeaway-lead">Menggabungkan <strong>MLP</strong> dan <strong>TabNet</strong> memberikan hasil paling stabil untuk estimasi tarif nyata.</p>
+            </div>
+            <div class="takeaway-list">
+              <div class="tk-item">
+                <span class="tk-dot"></span>
+                <div><strong>MLP unggul presisi:</strong> Error skala log terendah (<code>0.4304</code>) &amp; MAPE <code>33.32%</code>.</div>
+              </div>
+              <div class="tk-item">
+                <span class="tk-dot"></span>
+                <div><strong>TabNet unggul interpretasi:</strong> Memberikan bobot perhatian fitur per properti secara langsung.</div>
+              </div>
+              <div class="tk-item">
+                <span class="tk-dot"></span>
+                <div><strong>Ensemble paling seimbang:</strong> Error Dollar terendah (<code>MAE $54.81</code>, <code>RMSE $115.74</code>).</div>
+              </div>
             </div>
           </article>
 
-          <article class="card">
-            <div class="card-head"><h2>Tuning MLP</h2></div>
-            <table class="plain-table" id="mlp-tuning-table"><thead><tr><th>Arsitektur</th><th>Val RMSE</th><th>Epoch</th></tr></thead><tbody></tbody></table>
-          </article>
-          <article class="card span-2">
-            <div class="card-head"><h2>Tuning TabNet</h2></div>
-            <table class="plain-table" id="tabnet-tuning-table"><thead><tr><th>Konfigurasi</th><th>Val RMSE</th></tr></thead><tbody></tbody></table>
+          <!-- Row 3: Equal 50/50 Tables (Test Metrics + Hyperparameter Tuning) -->
+          <article class="card span-3">
+            <div class="grid-2 analytics-tables-split">
+              <div>
+                <div class="card-head" style="margin-bottom:12px">
+                  <div>
+                    <h2>Tabel Metrik Test Set</h2>
+                    <p class="card-sub">Angka terbaik ditandai hijau pada tiap kolom</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="plain-table" id="metrics-table">
+                    <thead><tr><th>Model</th><th>RMSE (log)</th><th>R² (log)</th><th>MAE (USD)</th><th>RMSE (USD)</th><th>MAPE</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <div class="card-head" style="margin-bottom:12px">
+                  <div>
+                    <h2>Eksperimen Hyperparameter Tuning</h2>
+                    <p class="card-sub">Konfigurasi terbaik dipilih dari Validation RMSE</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="plain-table" id="tuning-combined-table">
+                    <thead><tr><th>Model &amp; Konfigurasi</th><th>Val RMSE</th><th>Status</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </article>
 
+          <!-- Row 4: Clean Filterable 2-Col Plot Gallery -->
           <article class="card span-3">
-            <div class="card-head"><h2>Grafik Training &amp; Evaluasi</h2><span class="card-sub">Klik untuk memperbesar</span></div>
-            <div class="gallery" id="plots-gallery"></div>
+            <div class="card-head chart-head-pill">
+              <div>
+                <h2>Galeri Grafik Training &amp; Evaluasi</h2>
+                <p class="card-sub">Klik gambar untuk memperbesar atau filter berdasarkan kategori</p>
+              </div>
+              <div class="chart-seg" id="plot-filter-seg" role="tablist">
+                <button type="button" class="cseg-btn active" data-cat="all">Semua (6)</button>
+                <button type="button" class="cseg-btn" data-cat="curve">Kurva Belajar</button>
+                <button type="button" class="cseg-btn" data-cat="eval">Evaluasi &amp; Data</button>
+                <button type="button" class="cseg-btn" data-cat="xai">XAI Global</button>
+              </div>
+            </div>
+            <div class="gallery gallery-2col" id="plots-gallery"></div>
           </article>
         </div>
       </section>
@@ -519,25 +610,234 @@
 
       <!-- ============ VIEW: TENTANG ============ -->
       <section class="view" id="view-about">
+        <!-- Row 1: Hero Overview + Author Card -->
+        <div class="about-hero-grid">
+          <article class="card about-banner">
+            <div class="about-banner-top">
+              <span class="about-kicker">UAP Machine Learning 2026 · Tema Travel</span>
+              <span class="about-badge-ok">✓ Memenuhi Ketentuan Modul UAP</span>
+            </div>
+            <h2 class="about-title">StayRate — Prediksi Tarif Airbnb Berbasis Deep Learning Tabular</h2>
+            <p class="about-desc">
+              Aplikasi web interaktif untuk mengestimasi harga sewa penginapan per malam di 6 kota besar Amerika Serikat menggunakan perpaduan arsitektur <strong>MLP (Feedforward Neural Network)</strong> dan <strong>TabNet (Sequential Attention)</strong> lengkap dengan penjelasan AI (XAI).
+            </p>
+            <div class="about-stats-bar">
+              <div class="about-stat">
+                <strong>74,110</strong>
+                <span>Data Bersih (≥ 50rb)</span>
+              </div>
+              <div class="about-stat">
+                <strong>34 Fitur</strong>
+                <span>Feature Engineering (≥ 12)</span>
+              </div>
+              <div class="about-stat">
+                <strong>64.1% R²</strong>
+                <span>Akurasi Log Terbaik</span>
+              </div>
+              <div class="about-stat">
+                <strong>$54.81 MAE</strong>
+                <span>Error Ensemble Terendah</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card about-author">
+            <div class="author-head">
+              <div class="author-avatar">IA</div>
+              <div>
+                <h3>Ilham Akbar Jamil</h3>
+                <p>NIM <code>202310370311085</code></p>
+              </div>
+            </div>
+            <div class="author-meta">
+              <div class="author-row">
+                <span>Kelas</span>
+                <strong>Informatika 7B</strong>
+              </div>
+              <div class="author-row">
+                <span>Tema Proyek</span>
+                <strong>Travel · Hospitality Pricing</strong>
+              </div>
+              <div class="author-row">
+                <span>Model Utama</span>
+                <strong>MLP + TabNet Ensemble</strong>
+              </div>
+              <div class="author-row">
+                <span>Platform Training</span>
+                <strong>Google Colab Pro (GPU)</strong>
+              </div>
+            </div>
+            <div class="author-actions">
+              <button type="button" class="btn-outline-sm" data-goto="analytics">Lihat Analitik</button>
+              <button type="button" class="btn-neon-sm" data-goto="predict">Simulasi Tarif →</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 2: Pipeline Stepper -->
+        <article class="card about-pipeline">
+          <div class="card-head">
+            <div>
+              <h2>Alur Kerja End-to-End Machine Learning</h2>
+              <p class="card-sub">Dari data mentah Kaggle hingga estimasi tarif real-time dan interpretasi fitur di browser</p>
+            </div>
+            <span class="verdict-pill-neon">4 Tahap Terstruktur</span>
+          </div>
+          <div class="pipe-steps">
+            <div class="pipe-step">
+              <span class="pipe-num">01</span>
+              <h3>Pembersihan Data</h3>
+              <p>74.111 menjadi 74.110 baris valid. Missing value ditangani dengan imputasi median &amp; modus tanpa membuang data.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">02</span>
+              <h3>Feature Engineering</h3>
+              <p>Mengekstrak 34 fitur siap latih: rasio kapasitas, parsing 10 fasilitas populer, profil host, dan koordinat 6 kota.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">03</span>
+              <h3>Training &amp; Tuning</h3>
+              <p>Split stratified 70% Train · 15% Validasi · 15% Test. Tuning beberapa arsitektur MLP dan konfigurasi TabNet.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">04</span>
+              <h3>Flask Serving &amp; XAI</h3>
+              <p>Pipeline preprocessing identik di <code>src/features.py</code> menghasilkan prediksi Ensemble 50/50 + skor fokus TabNet.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 3: Dataset & Arsitektur Model -->
         <div class="grid-2">
           <article class="card">
-            <span class="tag">Dataset</span>
-            <h2>Airbnb Price Prediction (Kaggle)</h2>
-            <ul class="list">
-              <li><strong>74.111 baris × 29 kolom</strong> mentah, <strong>74.110 baris</strong> bersih (syarat UAP ≥ 50.000).</li>
-              <li>Missing value ditangani dengan imputasi median &amp; modus — tidak ada data yang dibuang.</li>
-              <li><strong>34 fitur</strong> hasil feature engineering (syarat ≥ 12 kolom).</li>
-              <li>Split stratified 70% train · 15% validasi · 15% test.</li>
-            </ul>
+            <div class="card-head">
+              <div>
+                <span class="tag">Dataset &amp; Validasi</span>
+                <h2>Airbnb Price Prediction (Kaggle)</h2>
+              </div>
+              <span class="verdict-pill-soft">6 Kota AS</span>
+            </div>
+
+            <div class="split-block">
+              <div class="split-labels">
+                <span>Train 70%</span>
+                <span>Validasi 15%</span>
+                <span>Test 15% (11.117)</span>
+              </div>
+              <div class="split-bar">
+                <i class="sb-train" style="width: 70%"></i>
+                <i class="sb-val" style="width: 15%"></i>
+                <i class="sb-test" style="width: 15%"></i>
+              </div>
+            </div>
+
+            <div class="about-spec-list">
+              <div class="spec-row">
+                <span class="tk-dot"></span>
+                <div>
+                  <strong>Skala Data Sesuai Ketentuan</strong>
+                  <p>74.110 baris bersih melampaui batas minimum ≥ 50.000 baris, dengan target tertransformasi <code>log_price</code>.</p>
+                </div>
+              </div>
+              <div class="spec-row">
+                <span class="tk-dot"></span>
+                <div>
+                  <strong>34 Fitur Numerik &amp; Kategorikal</strong>
+                  <p>Melampaui ketentuan ≥ 12 fitur, mencakup tipe properti, kebijakan pembatalan, ulasan, hingga indikator fasilitas.</p>
+                </div>
+              </div>
+              <div class="spec-row">
+                <span class="tk-dot"></span>
+                <div>
+                  <strong>Cakupan 6 Kota Besar AS</strong>
+                  <p>New York (NYC), Los Angeles (LA), San Francisco (SF), Washington D.C., Boston, dan Chicago.</p>
+                </div>
+              </div>
+            </div>
           </article>
+
           <article class="card">
-            <span class="tag">Model Deep Learning</span>
-            <h2>MLP (FNN) &amp; TabNet</h2>
-            <ul class="list">
-              <li><strong>MLP-Deep [256,128,64,32]</strong> — PyTorch, BatchNorm + SiLU + Dropout 0.2. RMSE log 0.4304, R² 0.6407.</li>
-              <li><strong>TabNet-Rich (n_d=32, n_steps=5)</strong> — sequential attention + categorical embeddings.</li>
-              <li><strong>Ensemble 50/50</strong> — error USD terendah (RMSE $115.74, MAE $54.81).</li>
-            </ul>
+            <div class="card-head">
+              <div>
+                <span class="tag">Arsitektur Model</span>
+                <h2>MLP (FNN), TabNet &amp; Ensemble</h2>
+              </div>
+              <span class="verdict-pill-neon">PyTorch</span>
+            </div>
+
+            <div class="about-model-grid">
+              <div class="model-box">
+                <div class="model-box-head">
+                  <strong>MLP-Deep</strong>
+                  <span>[256, 128, 64, 32]</span>
+                </div>
+                <p>BatchNorm + aktivasi SiLU + Dropout 0.2 untuk pola non-linear yang halus.</p>
+                <div class="model-box-foot">
+                  <span>RMSE log <b>0.4304</b></span>
+                  <span>R² <b>64.1%</b></span>
+                </div>
+              </div>
+
+              <div class="model-box">
+                <div class="model-box-head">
+                  <strong>TabNet-Rich</strong>
+                  <span>n_d=32 · 5 Steps</span>
+                </div>
+                <p>Sequential attention + categorical embeddings yang langsung menyeleksi fitur penting.</p>
+                <div class="model-box-foot">
+                  <span>RMSE log <b>0.4385</b></span>
+                  <span>R² <b>62.7%</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ensemble-callout">
+              <span class="tk-dot"></span>
+              <div>
+                <strong>Kombinasi Ensemble 50/50</strong> — Menggabungkan presisi MLP dan stabilitas TabNet untuk mencapai error Dollar terendah di data uji (<strong>MAE $54.81</strong> · <strong>RMSE $115.74</strong>).
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 4: Tech Stack & Reproducibility -->
+        <div class="grid-3 about-stack-grid">
+          <article class="card">
+            <span class="tag">Machine Learning</span>
+            <h3>Core Modeling &amp; XAI</h3>
+            <div class="tech-chips">
+              <span>PyTorch</span>
+              <span>PyTorch-TabNet</span>
+              <span>Scikit-Learn</span>
+              <span>SHAP</span>
+              <span>Pandas</span>
+              <span>NumPy</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="tag">Web Application</span>
+            <h3>Backend &amp; Antarmuka</h3>
+            <div class="tech-chips">
+              <span>Flask REST API</span>
+              <span>Joblib Pipeline</span>
+              <span>Chart.js 4</span>
+              <span>Leaflet Maps</span>
+              <span>HTML5 / CSS3</span>
+              <span>Vanilla JS</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="tag">Arsitektur Kode</span>
+            <h3>Struktur Terintegrasi</h3>
+            <div class="tech-chips">
+              <span><code>src/features.py</code></span>
+              <span><code>src/models.py</code></span>
+              <span><code>app/predictor.py</code></span>
+              <span><code>artifacts/</code></span>
+              <span><code>Dockerfile</code></span>
+            </div>
           </article>
         </div>
       </section>
