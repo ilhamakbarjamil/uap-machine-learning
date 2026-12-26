@@ -138,17 +138,23 @@
 
           <!-- Sensitivity chart -->
           <article class="card span-2 chart-card">
-            <div class="card-head">
-              <div>
-                <h2>Tarif Berdasarkan Jumlah Tamu</h2>
-                <p class="card-sub">Simulasi 1–12 tamu dengan spesifikasi properti yang sama</p>
+            <div class="card-head chart-head-pill">
+              <div class="chart-title-group">
+                <span class="chart-ico-circle" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <div>
+                  <h2>Tarif Berdasarkan Jumlah Tamu</h2>
+                  <p class="card-sub">Simulasi kapasitas tamu pada properti aktif</p>
+                </div>
               </div>
-              <div class="pill-select">
-                <select id="sens-model" aria-label="Pilih model">
-                  <option value="ensemble_usd">Ensemble</option>
-                  <option value="mlp_usd">MLP</option>
-                  <option value="tabnet_usd">TabNet</option>
-                </select>
+              <div class="chart-controls">
+                <div class="chart-seg" id="sens-seg" role="tablist" aria-label="Pilih model grafik">
+                  <button type="button" class="cseg-btn active" data-model="ensemble_usd">Ensemble</button>
+                  <button type="button" class="cseg-btn" data-model="mlp_usd">MLP</button>
+                  <button type="button" class="cseg-btn" data-model="tabnet_usd">TabNet</button>
+                </div>
+                <button type="button" class="chart-arrow-btn" id="btn-chart-analytics" title="Buka Analitik Model">↗</button>
               </div>
             </div>
             <div class="chart-area"><canvas id="chart-sensitivity"></canvas></div>
@@ -156,24 +162,47 @@
 
           <!-- Dataset stat card -->
           <article class="card stat-green">
-            <div class="stat-big">74,110<span>listing</span></div>
-            <div class="stat-trend">↗ 34 fitur · 6 kota di Amerika Serikat</div>
-            <div class="stat-row">
-              <span class="stat-ico" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16M8.5 6h7"/></svg>
-              </span>
-              <div>
-                <div class="stat-name">MLP (Feedforward NN)</div>
-                <div class="stat-meta">R² 0.6407 · RMSE 0.4304</div>
+            <div class="stat-top">
+              <div class="stat-head-row">
+                <div class="stat-big">74,110<span>listing</span></div>
+                <span class="stat-chip">Kaggle · Valid</span>
+              </div>
+              <div class="stat-trend">↗ 34 fitur · 6 kota di Amerika Serikat</div>
+            </div>
+
+            <div class="stat-split">
+              <div class="split-bar" aria-hidden="true">
+                <span class="sb-train"></span>
+                <span class="sb-val"></span>
+                <span class="sb-test"></span>
+              </div>
+              <div class="split-legend">
+                <span><i class="sd c1"></i>Train <strong>70%</strong></span>
+                <span><i class="sd c2"></i>Val <strong>15%</strong></span>
+                <span><i class="sd c3"></i>Test <strong>15%</strong></span>
               </div>
             </div>
-            <div class="stat-row">
-              <span class="stat-ico" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="2"/><circle cx="12" cy="16" r="2.5"/></svg>
-              </span>
-              <div>
-                <div class="stat-name">TabNet (Attention)</div>
-                <div class="stat-meta">R² 0.6271 · RMSE 0.4385</div>
+
+            <div class="stat-models">
+              <div class="stat-row">
+                <span class="stat-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7.6 8.2 11 16M16.4 8.2 13 16M8 7h8"/></svg>
+                </span>
+                <div class="stat-info">
+                  <div class="stat-name">MLP · Neural Network</div>
+                  <div class="stat-meta">Selisih <strong>$54.82</strong> · 4 layer</div>
+                </div>
+                <span class="stat-score best">R² 64.1%</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+                </span>
+                <div class="stat-info">
+                  <div class="stat-name">TabNet · Attention</div>
+                  <div class="stat-meta">Selisih <strong>$55.63</strong> · 5 step</div>
+                </div>
+                <span class="stat-score">R² 62.7%</span>
               </div>
             </div>
           </article>
@@ -226,13 +255,13 @@
       <section class="view" id="view-predict">
         <div class="predict-grid">
           <form id="predict-form" class="card form-card">
-            <!-- Step 1: Lokasi & Jenis -->
+            <!-- Step 1: Lokasi & Tipe -->
             <div class="form-section">
               <div class="fsec-head">
                 <span class="fsec-num">1</span>
                 <div>
                   <h3>Lokasi &amp; Tipe Penginapan</h3>
-                  <p class="fsec-sub">Pilih kota tujuan, jenis properti, dan tipe ruang yang disewakan.</p>
+                  <p class="fsec-sub">Pilih kota, jenis properti, dan tipe ruang (harga tiap tipe langsung terlihat).</p>
                 </div>
               </div>
 
@@ -248,19 +277,19 @@
               </div>
 
               <div class="field">
-                <span class="f-lbl">Tipe Kamar</span>
+                <span class="f-lbl">Pilih Tipe Kamar</span>
                 <div class="room-seg" id="room-seg" role="radiogroup" aria-label="Tipe Kamar"></div>
                 <select id="room_type" hidden></select>
               </div>
             </div>
 
-            <!-- Step 2: Kapasitas Ruangan (Tactile Steppers) -->
+            <!-- Step 2: Kapasitas Ruangan -->
             <div class="form-section">
               <div class="fsec-head">
                 <span class="fsec-num">2</span>
                 <div>
                   <h3>Kapasitas Ruangan</h3>
-                  <p class="fsec-sub">Gunakan tombol + / − untuk menyesuaikan kapasitas penginapan.</p>
+                  <p class="fsec-sub">Sesuaikan jumlah tamu, kamar tidur, kasur, dan kamar mandi.</p>
                 </div>
               </div>
 
@@ -302,69 +331,53 @@
 
             <!-- Step 3: Fasilitas -->
             <div class="form-section">
-              <div class="fsec-head">
-                <span class="fsec-num">3</span>
-                <div>
-                  <h3>Fasilitas Tersedia</h3>
-                  <p class="fsec-sub">Pilih fasilitas unggulan yang dapat meningkatkan nilai sewa.</p>
+              <div class="fsec-head fsec-between">
+                <div class="fsec-left">
+                  <span class="fsec-num">3</span>
+                  <div>
+                    <h3>Fasilitas Tersedia</h3>
+                    <p class="fsec-sub">Klik fasilitas yang dimiliki properti untuk menghitung nilai tambahnya.</p>
+                  </div>
                 </div>
+                <span class="pill-count" id="amenities-selected-badge">7 dipilih</span>
               </div>
               <div id="amenities-pills" class="chips"></div>
             </div>
 
-            <!-- Pengaturan Lanjutan (Rapi & Tersembunyi Default) -->
+            <!-- Opsi Tambahan (Ringkas & Rapi) -->
             <details class="form-section adv">
-              <summary>Pengaturan lanjutan (koordinat, rating ulasan &amp; profil host)</summary>
+              <summary>Opsi tambahan (ulasan, kebijakan &amp; profil host)</summary>
               <div class="adv-grid">
                 <div class="row-2">
-                  <div class="field">
-                    <div class="f-top"><span>Rating Tamu</span><strong id="rating-val">97 / 100</strong></div>
+                  <div class="field adv-box">
+                    <div class="f-top"><span>Rating Ulasan Tamu</span><strong id="rating-val">97 / 100</strong></div>
                     <input type="range" id="review_scores_rating" min="20" max="100" value="97" />
                   </div>
-                  <div class="field">
-                    <div class="f-top"><span>Total Item Amenities</span><strong id="amenities-count-val">22 item</strong></div>
-                    <input type="range" id="amenities_count" min="1" max="60" value="22" />
-                  </div>
-                </div>
-
-                <div class="row-3">
-                  <div class="field">
-                    <div class="f-top"><span>Respon Host</span><strong id="response-val">100%</strong></div>
+                  <div class="field adv-box">
+                    <div class="f-top"><span>Kecepatan Respon Host</span><strong id="response-val">100%</strong></div>
                     <input type="range" id="host_response_rate" min="0" max="100" value="100" />
                   </div>
-                  <div class="field">
-                    <span class="f-lbl">Jumlah Ulasan</span>
-                    <input type="number" id="number_of_reviews" min="0" max="600" value="42" />
-                  </div>
-                  <div class="field">
-                    <span class="f-lbl">Lama Host (tahun)</span>
-                    <input type="number" id="host_tenure_years" min="0" max="15" step="0.5" value="4.5" />
-                  </div>
                 </div>
 
-                <div class="row-3">
+                <div class="row-2">
                   <div class="field">
-                    <span class="f-lbl">Kebijakan Batal</span>
+                    <span class="f-lbl">Kebijakan Pembatalan</span>
                     <div class="select-wrap"><select id="cancellation_policy"></select></div>
                   </div>
                   <div class="field">
                     <span class="f-lbl">Tipe Kasur</span>
                     <div class="select-wrap"><select id="bed_type"></select></div>
                   </div>
-                  <div class="field">
-                    <span class="f-lbl">Panjang Deskripsi</span>
-                    <input type="number" id="description_len" min="0" max="3000" step="50" value="1200" />
-                  </div>
                 </div>
 
                 <div class="row-2">
                   <div class="field">
-                    <span class="f-lbl">Latitude</span>
-                    <input type="number" id="latitude" step="0.0001" />
+                    <span class="f-lbl">Jumlah Ulasan</span>
+                    <input type="number" id="number_of_reviews" min="0" max="600" value="42" />
                   </div>
                   <div class="field">
-                    <span class="f-lbl">Longitude</span>
-                    <input type="number" id="longitude" step="0.0001" />
+                    <span class="f-lbl">Pengalaman Host (tahun)</span>
+                    <input type="number" id="host_tenure_years" min="0" max="15" step="0.5" value="4.5" />
                   </div>
                 </div>
 
@@ -374,55 +387,68 @@
                   <label class="check-pill"><input type="checkbox" id="host_identity_verified" checked /><span>Host terverifikasi</span></label>
                   <label class="check-pill"><input type="checkbox" id="host_has_profile_pic" checked /><span>Foto profil host</span></label>
                 </div>
+
+                <!-- Hidden technical inputs kept synced cleanly from map/presets -->
+                <input type="hidden" id="latitude" />
+                <input type="hidden" id="longitude" />
+                <input type="hidden" id="amenities_count" value="22" />
+                <input type="hidden" id="description_len" value="1200" />
               </div>
             </details>
-
-            <button type="submit" class="dark-btn wide" id="btn-predict">Perbarui Estimasi Tarif</button>
           </form>
 
+          <!-- RIGHT: RINGKASAN HASIL (SATU KARTU UTUH TANPA DUPLIKASI) -->
           <div class="predict-side">
             <article class="card kpi-dark result-hero">
               <div class="res-top-row">
-                <span class="kpi-label" style="margin:0">Estimasi Tarif per Malam</span>
-                <span class="res-tier-pill" id="res-tier-pill">Premium</span>
+                <span class="live-auto-pill"><i class="live-dot"></i>Hitung Otomatis</span>
+                <span class="res-tier-pill" id="res-tier-pill">Kelas Menengah</span>
               </div>
-              <div class="kpi-value big" style="margin: 10px 0 8px"><span id="res-ens">$273.46</span><small>/malam</small></div>
+              <div class="kpi-label" style="margin: 14px 0 4px">Estimasi Tarif Wajar</div>
+              <div class="kpi-value big" style="margin: 0 0 8px"><span id="res-ens">$273.46</span><small>/malam</small></div>
               <div class="kpi-trend up" id="res-meta" style="margin:0">New York · Seluruh Rumah/Apt · 4 tamu</div>
             </article>
 
-            <div class="row-2" style="margin-bottom:0">
-              <article class="card mini">
-                <div class="kpi-label">Model MLP</div>
-                <div class="mini-val" id="res-mlp">$284.06</div>
-                <div class="mini-sub" id="res-mlp-sub">Akurasi R² 0.64</div>
-              </article>
-              <article class="card mini">
-                <div class="kpi-label">Model TabNet</div>
-                <div class="mini-val" id="res-tabnet">$263.26</div>
-                <div class="mini-sub" id="res-tabnet-sub">Attention Model</div>
-              </article>
-            </div>
-
             <article class="card">
-              <div class="card-head" style="margin-bottom:10px">
+              <div class="card-head" style="margin-bottom: 12px">
                 <div>
-                  <h2 class="small-h" style="margin:0">Jika tipe kamar berbeda</h2>
-                  <p class="card-sub">Klik salah satu untuk mencoba</p>
+                  <h2 class="small-h" style="margin:0">Perbandingan 2 Model AI</h2>
+                  <p class="card-sub">Tarif di atas adalah rata-rata dari MLP &amp; TabNet</p>
                 </div>
               </div>
-              <div id="whatif-list" class="whatif"></div>
+              <div class="model-compare-rows">
+                <div class="mc-row">
+                  <div>
+                    <div class="mc-name">MLP (Neural Network)</div>
+                    <div class="mc-sub" id="res-mlp-sub">+7.9% vs TabNet</div>
+                  </div>
+                  <div class="mc-val" id="res-mlp">$284.06</div>
+                </div>
+                <div class="mc-row">
+                  <div>
+                    <div class="mc-name">TabNet (Attention)</div>
+                    <div class="mc-sub" id="res-tabnet-sub">-7.3% vs MLP</div>
+                  </div>
+                  <div class="mc-val" id="res-tabnet">$263.26</div>
+                </div>
+              </div>
             </article>
 
             <article class="card">
               <div class="card-head" style="margin-bottom:12px">
                 <div>
-                  <h2 class="small-h" style="margin:0">Faktor Penentu Harga Ini</h2>
-                  <p class="card-sub">Fokus perhatian TabNet tertinggi</p>
+                  <h2 class="small-h" style="margin:0">Kenapa Harganya Sekian?</h2>
+                  <p class="card-sub">4 faktor terpenting untuk properti ini</p>
                 </div>
                 <button type="button" class="link-pill" id="btn-jump-xai">Detail XAI ↗</button>
               </div>
               <div id="pred-top-factors" class="top-factors-list"></div>
             </article>
+
+            <div class="side-actions-pair">
+              <button type="button" class="soft-action-btn" id="btn-reset-predict">Reset Pilihan</button>
+              <button type="button" class="dark-btn" id="btn-back-dash" style="flex:1">Lihat di Dashboard ↗</button>
+            </div>
           </div>
         </div>
       </section>

@@ -26,6 +26,14 @@ const ROOM_LABELS = {
   "Shared room": "Kamar Bersama",
 };
 
+const POLICY_LABELS = {
+  flexible: "Fleksibel (Bebas Batal)",
+  moderate: "Sedang (Moderate)",
+  strict: "Ketat (Strict)",
+  super_strict_30: "Super Ketat (30 Hari)",
+  super_strict_60: "Super Ketat (60 Hari)",
+};
+
 const FEATURE_LABELS = {
   "Max Guests (Accommodates)": "Kapasitas Tamu",
   "Bathrooms": "Kamar Mandi",
@@ -87,6 +95,7 @@ let lastPrediction = null;
 let map = null;
 let marker = null;
 
+let activeSensModel = "ensemble_usd";
 let sensitivityChart = null;
 let mlpXaiChart = null;
 let tabnetXaiChart = null;
@@ -149,6 +158,7 @@ function initSidebarAndControls() {
 
   $("#btn-new-predict").addEventListener("click", () => switchView("predict"));
   $("#btn-jump-xai").addEventListener("click", () => switchView("xai"));
+  $("#btn-back-dash").addEventListener("click", () => switchView("dashboard"));
 
   // Tactile + / - steppers
   $$(".stp-btn").forEach((btn) => {
@@ -252,6 +262,12 @@ function populateSelect(id, options, labelMap = null) {
     .join("");
 }
 
+function updateAmenitiesBadge() {
+  const activeCount = $$("#amenities-pills .chip.active").length;
+  $("#amenities-selected-badge").textContent = `${activeCount} dipilih`;
+  $("#amenities_count").value = Math.max(8 + activeCount, activeCount);
+}
+
 function buildAmenitiesPills() {
   const container = $("#amenities-pills");
   container.innerHTML = AMENITY_OPTIONS.map(
@@ -260,6 +276,7 @@ function buildAmenitiesPills() {
   container.querySelectorAll(".chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       btn.classList.toggle("active");
+      updateAmenitiesBadge();
       runPrediction();
     });
   });
@@ -302,12 +319,12 @@ function applyPreset(preset) {
   $("#host_identity_verified").checked = preset.host_identity_verified;
   $("#host_has_profile_pic").checked = preset.host_has_profile_pic;
   $("#amenities_count").value = preset.amenities_count;
-  $("#amenities-count-val").textContent = `${preset.amenities_count} item`;
 
   const selected = new Set(preset.amenities);
   $$("#amenities-pills .chip").forEach((chip) => {
     chip.classList.toggle("active", selected.has(chip.dataset.key));
   });
+  $("#amenities-selected-badge").textContent = `${selected.size} dipilih`;
 }
 
 function collectPayload() {
@@ -348,76 +365,106 @@ function renderMiniBars(elId, values, activeIndex, colorClass) {
     .join("");
 }
 
+function createDiagonalHatch(baseColor, stripeColor) {
+  const c = document.createElement("canvas");
+  c.width = 10;
+  c.height = 10;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, 10, 10);
+  ctx.strokeStyle = stripeColor;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-2, 10);
+  ctx.lineTo(10, -2);
+  ctx.moveTo(0, 12);
+  ctx.lineTo(12, 0);
+  ctx.stroke();
+  return ctx.createPattern(c, "repeat");
+}
+
 function renderSensitivityChart(sensitivity, activeGuests) {
-  const metricKey = $("#sens-model").value;
-  const labels = sensitivity.map((d) => `${d.guests} Tamu`);
-  const values = sensitivity.map((d) => d[metricKey]);
-  const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
-  const activeIdx = Math.min(values.length - 1, Math.max(0, activeGuests - 1));
+  const metricKey = activeSensModel;
+  // Choose 8 dense guest steps (always including activeGuests) for chubby rounded pills
+  let guestSteps = [1, 2, 3, 4, 5, 6, 7, 8];
+  if (activeGuests > 8) {
+    guestSteps = [1, 2, 4, 6, 8, 9, 10, 12];
+    if (!guestSteps.includes(activeGuests)) {
+      guestSteps[5] = activeGuests;
+      guestSteps.sort((a, b) => a - b);
+    }
+  }
+  const subset = guestSteps
+    .map((g) => sensitivity.find((d) => d.guests === g))
+    .filter(Boolean);
 
-  const chartCtx = $("#chart-sensitivity").getContext("2d");
-  const activeGrad = chartCtx.createLinearGradient(0, 0, 0, 240);
-  activeGrad.addColorStop(0, "#0d2718");
-  activeGrad.addColorStop(1, "#1e4b31");
+  const labels = subset.map((d) => `${d.guests} Tamu`);
+  const values = subset.map((d) => d[metricKey]);
+  const activeIdx = Math.max(0, subset.findIndex((d) => d.guests === activeGuests));
 
-  const greenGrad = chartCtx.createLinearGradient(0, 0, 0, 240);
-  greenGrad.addColorStop(0, "#41db6a");
-  greenGrad.addColorStop(1, "#22a747");
+  const softHatch = createDiagonalHatch("#8ec8a6", "rgba(255, 255, 255, 0.28)");
+  const activeHatch = createDiagonalHatch("#00a844", "rgba(40, 255, 122, 0.26)");
+  const colors = values.map((_, i) => (i === activeIdx ? activeHatch : softHatch));
 
-  const colors = values.map((_, i) => {
-    if (i < activeIdx) return "#d9e1dc";
-    if (i === activeIdx) return activeGrad;
-    return greenGrad;
-  });
-
-  // Custom Chart.js plugin for dashed average line + crisp floating pill above active bar
+  // Custom plugin: circular dot with white ring + floating emerald pill callout above active pill bar
   const overlayPlugin = {
-    id: "ecoBarOverlay",
+    id: "capsuleCalloutOverlay",
     afterDatasetsDraw(chart) {
-      const { ctx, chartArea, scales } = chart;
-      const yAvg = scales.y.getPixelForValue(avgVal);
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = "rgba(82, 102, 90, 0.55)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(chartArea.left, yAvg);
-      ctx.lineTo(chartArea.right, yAvg);
-      ctx.stroke();
-
+      const { ctx, chartArea } = chart;
       const meta = chart.getDatasetMeta(0);
       const bar = meta.data[activeIdx];
-      if (bar) {
-        const labelText = `${formatMoney(values[activeIdx], 0)}`;
-        ctx.font = "700 11px Manrope, sans-serif";
-        const tw = ctx.measureText(labelText).width;
-        const pw = tw + 18;
-        const ph = 24;
-        const px = Math.min(chartArea.right - pw, Math.max(chartArea.left, bar.x - pw / 2));
-        const py = Math.max(chartArea.top + 2, bar.y - ph - 10);
+      if (!bar) return;
 
-        ctx.setLineDash([]);
-        ctx.shadowColor = "rgba(11, 32, 19, 0.25)";
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 4;
-        ctx.fillStyle = "#0e2417";
-        ctx.beginPath();
-        ctx.roundRect(px, py, pw, ph, 8);
-        ctx.fill();
+      ctx.save();
+      const dotX = bar.x;
+      const dotY = bar.y + 4;
 
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetY = 0;
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(labelText, px + pw / 2, py + ph / 2);
-      }
+      // White ring + neon-emerald dot at crown of active capsule
+      ctx.fillStyle = "#00a844";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Floating emerald pill callout + downward pointer
+      const labelText = formatMoney(values[activeIdx], 0);
+      ctx.font = "700 11px Manrope, sans-serif";
+      const tw = ctx.measureText(labelText).width;
+      const pw = tw + 20;
+      const ph = 24;
+      const px = Math.min(chartArea.right - pw, Math.max(chartArea.left, dotX - pw / 2));
+      const py = Math.max(2, dotY - ph - 14);
+
+      ctx.shadowColor = "rgba(0, 168, 68, 0.28)";
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = "#009e40";
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 999);
+      ctx.fill();
+
+      // Little downward triangle
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.beginPath();
+      ctx.moveTo(dotX - 4, py + ph - 1);
+      ctx.lineTo(dotX + 4, py + ph - 1);
+      ctx.lineTo(dotX, py + ph + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(labelText, px + pw / 2, py + ph / 2);
       ctx.restore();
     },
   };
 
   if (sensitivityChart) sensitivityChart.destroy();
-  sensitivityChart = new Chart(chartCtx, {
+  sensitivityChart = new Chart($("#chart-sensitivity").getContext("2d"), {
     type: "bar",
     data: {
       labels,
@@ -425,21 +472,25 @@ function renderSensitivityChart(sensitivity, activeGuests) {
         {
           data: values,
           backgroundColor: colors,
-          borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 4, bottomRight: 4 },
+          borderRadius: 999,
           borderSkipped: false,
-          barPercentage: 0.54,
+          barPercentage: 0.78,
+          categoryPercentage: 0.84,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: 8 } },
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: "#0e2417",
+          backgroundColor: "#072413",
+          titleColor: "#ffffff",
+          bodyColor: "#d9ffe6",
           titleFont: { family: "Manrope", size: 12, weight: "700" },
-          bodyFont: { family: "Manrope", size: 12 },
+          bodyFont: { family: "Manrope", size: 12, weight: "600" },
           padding: 10,
           cornerRadius: 10,
           displayColors: false,
@@ -452,16 +503,16 @@ function renderSensitivityChart(sensitivity, activeGuests) {
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: { color: "#7f8f85", font: { size: 11, weight: 600 } },
+          ticks: { color: "#68786e", font: { size: 11, weight: 700 } },
         },
         y: {
           beginAtZero: true,
-          grace: "22%",
-          border: { display: false },
-          grid: { color: "rgba(16, 24, 19, 0.055)", drawTicks: false },
+          grace: "24%",
+          border: { display: false, dash: [4, 4] },
+          grid: { color: "rgba(16, 24, 19, 0.08)", tickLength: 0 },
           ticks: {
-            color: "#8a988f",
-            padding: 8,
+            color: "#7f8f85",
+            padding: 10,
             font: { size: 10, weight: 600 },
             callback: (v) => (currencyMode === "IDR" ? `${Math.round((v * USD_TO_IDR) / 1e6)}jt` : `$${v}`),
           },
@@ -484,7 +535,7 @@ function buildSparklineSvg(vals) {
     })
     .join(" ");
   const up = vals[vals.length - 1] >= vals[0];
-  const color = up ? "#2db552" : "#e0474c";
+  const color = up ? "#00d956" : "#e0474c";
   return `<svg width="74" height="26" viewBox="0 0 74 26" fill="none"><polyline points="${pts}" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
@@ -564,7 +615,7 @@ function renderXaiCharts(xai) {
       datasets: [
         {
           data: topMlp.map((d) => d.impact),
-          backgroundColor: topMlp.map((d) => (d.impact >= 0 ? "#2db552" : "#e0474c")),
+          backgroundColor: topMlp.map((d) => (d.impact >= 0 ? "#00d956" : "#e0474c")),
           borderRadius: 6,
         },
       ],
@@ -589,7 +640,7 @@ function renderXaiCharts(xai) {
       datasets: [
         {
           data: topTab.map((d) => d.attention_pct),
-          backgroundColor: "#2db552",
+          backgroundColor: "#00d956",
           borderRadius: 6,
         },
       ],
@@ -640,7 +691,7 @@ function updateAllUI(data, payload) {
   $("#mg-tier").textContent = tier.label;
   $("#mg-price").textContent = `${formatMoney(ensemble.usd, 0)} ↗`;
 
-  // Predict View Side
+  // Predict View Side & Live Room-Tier Prices
   $("#res-ens").textContent = formatMoney(ensemble.usd);
   $("#res-tier-pill").textContent = `Kelas ${tier.label}`;
   $("#res-meta").textContent = `${info.name} · ${ROOM_LABELS[payload.room_type] || payload.room_type} · ${payload.accommodates} tamu`;
@@ -649,19 +700,9 @@ function updateAllUI(data, payload) {
   $("#res-tabnet").textContent = formatMoney(tabnet.usd);
   $("#res-tabnet-sub").textContent = `${diffPctTab >= 0 ? "+" : ""}${diffPctTab}% vs MLP`;
 
-  $("#whatif-list").innerHTML = data.what_if_room_types
-    .map((w) => {
-      const cls = w.room_type === payload.room_type ? "active" : "";
-      return `<div class="whatif-row ${cls}" data-room="${w.room_type}"><span>${ROOM_LABELS[w.room_type] || w.room_type}</span><strong>${formatMoney(w.ensemble_usd)}</strong></div>`;
-    })
-    .join("");
-  $("#whatif-list").querySelectorAll(".whatif-row").forEach((row) => {
-    row.addEventListener("click", () => {
-      const rt = row.dataset.room;
-      $("#room_type").value = rt;
-      $$("#room-seg .room-opt").forEach((b) => b.classList.toggle("active", b.dataset.val === rt));
-      runPrediction();
-    });
+  (data.what_if_room_types || []).forEach((w) => {
+    const opt = document.querySelector(`#room-seg .room-opt[data-val="${w.room_type}"] .room-opt-price`);
+    if (opt) opt.textContent = `${formatMoney(w.ensemble_usd, 0)} /mlm`;
   });
 
   const top4 = (data.xai?.tabnet_local || []).slice(0, 4);
@@ -711,9 +752,9 @@ function renderAnalyticsCharts(metricsData) {
     data: {
       labels,
       datasets: [
-        { label: "RMSE (log)", data: rows.map((r) => r["RMSE (log)"]), backgroundColor: "#2db552", borderRadius: 6 },
-        { label: "MAE (log)", data: rows.map((r) => r["MAE (log)"]), backgroundColor: "#10291a", borderRadius: 6 },
-        { label: "R² (log)", data: rows.map((r) => r["R2 (log)"]), backgroundColor: "#89d69c", borderRadius: 6 },
+        { label: "RMSE (log)", data: rows.map((r) => r["RMSE (log)"]), backgroundColor: "#00d956", borderRadius: 6 },
+        { label: "MAE (log)", data: rows.map((r) => r["MAE (log)"]), backgroundColor: "#0a2b17", borderRadius: 6 },
+        { label: "R² (log)", data: rows.map((r) => r["R2 (log)"]), backgroundColor: "#7affad", borderRadius: 6 },
       ],
     },
     options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
@@ -725,8 +766,8 @@ function renderAnalyticsCharts(metricsData) {
     data: {
       labels,
       datasets: [
-        { label: "RMSE (USD)", data: rows.map((r) => r["RMSE (USD)"]), backgroundColor: "#2db552", borderRadius: 6 },
-        { label: "MAE (USD)", data: rows.map((r) => r["MAE (USD)"]), backgroundColor: "#10291a", borderRadius: 6 },
+        { label: "RMSE (USD)", data: rows.map((r) => r["RMSE (USD)"]), backgroundColor: "#00d956", borderRadius: 6 },
+        { label: "MAE (USD)", data: rows.map((r) => r["MAE (USD)"]), backgroundColor: "#0a2b17", borderRadius: 6 },
         { label: "MAPE (%)", data: rows.map((r) => r["MAPE (%)"]), backgroundColor: "#d97706", borderRadius: 6 },
       ],
     },
@@ -853,6 +894,7 @@ async function bootstrap() {
       <button type="button" class="room-opt" data-val="${rt}">
         <span class="room-opt-title">${ROOM_LABELS[rt] || rt}</span>
         <span class="room-opt-sub">${roomSubs[rt] || ""}</span>
+        <span class="room-opt-price">—</span>
       </button>
     `
     )
@@ -867,7 +909,7 @@ async function bootstrap() {
   populateSelect("table-room", feature_metadata.categorical_options.room_type_clean, ROOM_LABELS);
   populateSelect("property_type", feature_metadata.categorical_options.property_type_clean);
   populateSelect("bed_type", feature_metadata.categorical_options.bed_type_clean);
-  populateSelect("cancellation_policy", feature_metadata.categorical_options.cancellation_policy_clean);
+  populateSelect("cancellation_policy", feature_metadata.categorical_options.cancellation_policy_clean, POLICY_LABELS);
 
   const syncCity = (cityCode) => {
     const centroid = feature_metadata.city_centroids[cityCode];
@@ -891,17 +933,28 @@ async function bootstrap() {
     if (lastPrediction) renderCityTable(lastPrediction.city_room_matrix, collectPayload());
   });
 
-  $("#sens-model").addEventListener("change", () => {
-    if (lastPrediction) renderSensitivityChart(lastPrediction.guest_sensitivity, collectPayload().accommodates);
+  $$("#sens-seg .cseg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeSensModel = btn.dataset.model;
+      $$("#sens-seg .cseg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      if (lastPrediction) renderSensitivityChart(lastPrediction.guest_sensitivity, collectPayload().accommodates);
+    });
   });
+  $("#btn-chart-analytics").addEventListener("click", () => switchView("analytics"));
 
-  ["room_type", "property_type", "accommodates", "bedrooms", "beds", "bathrooms"].forEach((id) => {
+  ["room_type", "property_type", "cancellation_policy", "bed_type", "number_of_reviews", "host_tenure_years", "cleaning_fee", "instant_bookable", "host_identity_verified", "host_has_profile_pic"].forEach((id) => {
     $(`#${id}`).addEventListener("change", runPrediction);
   });
 
-  $("#amenities_count").addEventListener("input", (e) => ($("#amenities-count-val").textContent = `${e.target.value} item`));
   $("#review_scores_rating").addEventListener("input", (e) => ($("#rating-val").textContent = `${e.target.value} / 100`));
+  $("#review_scores_rating").addEventListener("change", runPrediction);
   $("#host_response_rate").addEventListener("input", (e) => ($("#response-val").textContent = `${e.target.value}%`));
+  $("#host_response_rate").addEventListener("change", runPrediction);
+
+  $("#btn-reset-predict").addEventListener("click", () => {
+    applyPreset(presets[0]);
+    runPrediction();
+  });
 
   $("#predict-form").addEventListener("submit", (e) => {
     e.preventDefault();
