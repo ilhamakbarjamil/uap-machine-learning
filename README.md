@@ -44,7 +44,7 @@ Lalu buka **http://127.0.0.1:5000** di browser.
 ### Menjalankan via Docker (Opsional / Deployment)
 ```bash
 docker build -t stayrate-ai .
-docker run -p 7860:7860 stayrate-ai
+docker run -p 10000:10000 stayrate-ai
 ```
 
 ---
@@ -87,4 +87,4 @@ Evaluasi pada **Held-out Test Set (15%)** pada skala `log_price` maupun skala ha
 
 ## 5. Live Demo Link
 
-> *(Tambahkan link Live Demo setelah deploy ke Hugging Face Spaces / Render, misalnya `https://huggingface.co/spaces/ilhamakbarjamil/stayrate-ai`)*
+> *(Tambahkan link Live Demo setelah deploy ke Render, misalnya `https://stayrate-ai.onrender.com`)*
